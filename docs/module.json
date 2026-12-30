@@ -91,7 +91,9 @@
         {
           "title": "Group",
           "body": "Routes with a common prefix and middleware.",
-          "symbols": []
+          "symbols": [
+            "Group"
+          ]
         },
         {
           "title": "Group.Use",
@@ -238,7 +240,9 @@
         {
           "title": "Node",
           "body": "A piece of a compiled template.",
-          "symbols": []
+          "symbols": [
+            "Node"
+          ]
         },
         {
           "title": "Templates.RenderNodes",
@@ -266,6 +270,20 @@
         "Srv"
       ],
       "topic": "routes"
+    },
+    {
+      "name": "Group",
+      "kind": "type",
+      "signature": "type Group { }",
+      "members": [],
+      "topic": "routes"
+    },
+    {
+      "name": "Node",
+      "kind": "type",
+      "signature": "type Node { }",
+      "members": [],
+      "topic": "templates"
     },
     {
       "name": "Templates",
