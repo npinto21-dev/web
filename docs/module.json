@@ -1,0 +1,596 @@
+{
+  "schema": 1,
+  "module": {
+    "name": "web",
+    "version": "0.1",
+    "imports": [
+      "p21.server",
+      "p21.net",
+      "p21.tls",
+      "p21.http",
+      "p21.json",
+      "p21.str",
+      "p21.time",
+      "p21.jwt",
+      "p21.crypto",
+      "p21.io",
+      "p21.path"
+    ],
+    "interface": "3b47472348d2afab"
+  },
+  "topics": [
+    {
+      "id": "index",
+      "title": "Getting started",
+      "order": 1,
+      "sections": [
+        {
+          "title": "",
+          "body": "`web` adds to `p21.server` what a web application needs. Handlers keep receiving the\n`server.Ctx` of the standard library.\n\nAdd the import, then run `p21c mod tidy .` to download the package and pin its\nversion in `p21.lock`.\n\n```p21\nuse p21.server\nuse p21.json\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    views := web.Views(\"views\")\n    app := web.New()\n    app.Use(web.Logger(func(line: string) { @line }))\n    app.Static(\"/public\", \"public\")\n    app.Get(\"/\", func(c: *server.Ctx) {\n        data := json.Object()\n        data.Set(\"name\", json.Str(\"Ana\"))\n        c.HTML(200, views.Render(\"home\", data))\n    })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```",
+          "symbols": []
+        },
+        {
+          "title": "Validating a form or a JSON body",
+          "body": "`p21.validate`, in the standard library, checks a request against the annotations of a type.\n\n```p21\nuse p21.server\nuse p21.validate\n\ntype SignUp { Name: string @require @max(40), Email: string @require @email }\n\nfunc sign_up(c: *server.Ctx) {\n    b := validate.Bind(c, metaof(SignUp))\n    if (not b.Ok()) {\n        c.JSON(422, b.Problem())\n        return\n    }\n    user := fromObject(SignUp, b.Value)\n    c.Text(201, user.Name)\n}\n```",
+          "symbols": []
+        }
+      ]
+    },
+    {
+      "id": "routes",
+      "title": "Application and routes",
+      "order": 2,
+      "sections": [
+        {
+          "title": "New",
+          "body": "Creates an application.",
+          "symbols": [
+            "New"
+          ]
+        },
+        {
+          "title": "App",
+          "body": "An application.\n\n- `Srv` — the `server.Server` underneath, for its settings: `Workers`, `MaxBody`, `HTTP2`, `Log` and others.",
+          "symbols": [
+            "App"
+          ]
+        },
+        {
+          "title": "App.Get, App.Post, App.Put, App.Patch, App.Delete",
+          "body": "Register a route.\n\n- `p` — the path. `:name` matches one segment, read with `c.Param(\"name\")`.\n- `h` — the handler.\n\n```p21\napp.Get(\"/items/:id\", func(c: *server.Ctx) { c.Text(200, c.Param(\"id\")) })\n```",
+          "symbols": [
+            "App.Get",
+            "App.Post",
+            "App.Put",
+            "App.Patch",
+            "App.Delete"
+          ]
+        },
+        {
+          "title": "App.Use",
+          "body": "Adds a middleware to every request, also those without a route. They run in the order they were added.\n\n- `mw` — receives the request and the function that continues. Without calling it, the request ends there.\n\n```p21\napp.Use(func(c: *server.Ctx, next: func()) {\n    c.SetHeader(\"X-Frame-Options\", \"DENY\")\n    next()\n})\n```",
+          "symbols": [
+            "App.Use"
+          ]
+        },
+        {
+          "title": "App.Static",
+          "body": "Serves the files of a folder.\n\n- `prefix` — the start of the path, such as `/public`.\n- `dir` — the folder. Nothing outside it is served.",
+          "symbols": [
+            "App.Static"
+          ]
+        },
+        {
+          "title": "App.Group, Group.Group",
+          "body": "Create a group of routes. A group inside another inherits its prefix and its middleware.\n\n- `prefix` — the start of the path of every route in the group.\n\n```p21\nadmin := app.Group(\"/admin\")\nadmin.Use(web.Session(secret, \"/login\"))\nadmin.Get(\"/users\", home)\n```",
+          "symbols": [
+            "App.Group",
+            "Group.Group"
+          ]
+        },
+        {
+          "title": "Group",
+          "body": "Routes with a common prefix and middleware.",
+          "symbols": []
+        },
+        {
+          "title": "Group.Use",
+          "body": "Adds a middleware to the group. It applies to the routes registered afterwards, so add\nit first; those of the application run before.\n\n- `mw` — receives the request and the function that continues.",
+          "symbols": [
+            "Group.Use"
+          ]
+        },
+        {
+          "title": "Group.Get, Group.Post, Group.Put, Group.Patch, Group.Delete",
+          "body": "Register a route in the group.\n\n- `p` — the path after the prefix; empty for the prefix itself.\n- `h` — the handler.",
+          "symbols": [
+            "Group.Get",
+            "Group.Post",
+            "Group.Put",
+            "Group.Patch",
+            "Group.Delete"
+          ]
+        },
+        {
+          "title": "App.Listen",
+          "body": "Opens the port and returns its number.\n\n- `host` — the address: `127.0.0.1` for this machine only, `0.0.0.0` for every network.\n- `port` — the port; 0 chooses a free one.",
+          "symbols": [
+            "App.Listen"
+          ]
+        },
+        {
+          "title": "App.ListenTLS",
+          "body": "The same, with HTTPS.\n\n- `host` — the address.\n- `port` — the port.\n- `cert` — file with the certificate, in PEM.\n- `key` — file with the private key, in PEM.",
+          "symbols": [
+            "App.ListenTLS"
+          ]
+        },
+        {
+          "title": "App.Run",
+          "body": "Serves until `Stop`, SIGTERM or SIGINT, and ends the requests in progress.",
+          "symbols": [
+            "App.Run"
+          ]
+        },
+        {
+          "title": "App.Stop",
+          "body": "Stops the server.",
+          "symbols": [
+            "App.Stop"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "middleware",
+      "title": "Middleware and sessions",
+      "order": 3,
+      "sections": [
+        {
+          "title": "Logger",
+          "body": "A middleware that writes one line per request, such as `GET /items 200 3ms`.\n\n- `log` — receives the line.",
+          "symbols": [
+            "Logger"
+          ]
+        },
+        {
+          "title": "CORS",
+          "body": "A middleware that lets pages of another origin call the application, and answers the\npreflight requests.\n\n- `origin` — the origin, such as `https://app.example.com`, or `*` for any.\n\n```p21\napp.Use(web.CORS(\"https://app.example.com\"))\n```",
+          "symbols": [
+            "CORS"
+          ]
+        },
+        {
+          "title": "Login",
+          "body": "Starts a session: a signed token in the cookie `p21s`, out of reach of the scripts of\nthe page, and only over HTTPS when the request came that way. Check the password before.\n\n- `c` — the request.\n- `secret` — signs the token. Use at least 32 random bytes, outside the code.\n- `user` — the identifier of the user.\n- `hours` — how long the session lasts.\n\n```p21\nif (c.Form(\"password\") == \"\") {\n    c.Text(403, \"wrong password\")\n    return\n}\nweb.Login(c, secret, c.Form(\"user\"), 8)\nc.Redirect(303, \"/\")\n```",
+          "symbols": [
+            "Login"
+          ]
+        },
+        {
+          "title": "Logout",
+          "body": "Removes the cookie. The server keeps no sessions, so a copied token remains valid until\nit expires; changing the secret ends all of them.\n\n- `c` — the request.",
+          "symbols": [
+            "Logout"
+          ]
+        },
+        {
+          "title": "User",
+          "body": "The user of the session, or an empty text without a valid one.\n\n- `c` — the request.\n- `secret` — the same as in `Login`.",
+          "symbols": [
+            "User"
+          ]
+        },
+        {
+          "title": "Session",
+          "body": "A middleware that requires a session. The user is in `c.Values[\"user\"]`.\n\n- `secret` — the same as in `Login`.\n- `login` — where to send who has no session. Requests that accept JSON receive a 401, as do all when it is empty.\n\nThe cookie is `SameSite=Lax`, which stops forms of other sites in current browsers.\nThere is no separate CSRF token.",
+          "symbols": [
+            "Session"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "templates",
+      "title": "Templates",
+      "order": 4,
+      "sections": [
+        {
+          "title": "",
+          "body": "Templates follow Mustache: they show data and have no logic. Data is a `json.Value`;\nfrom a struct, `x.toObject()`.\n\n| Tag | Result |\n|---|---|\n| `{{name}}` | the value, with HTML escaped |\n| `{{{html}}}` or `{{& html}}` | the value as it is; only for HTML you trust |\n| `{{#items}}...{{/items}}` | once per element; or once when the value is true or an object |\n| `{{^items}}...{{/items}}` | when the value is false, empty or missing |\n| `{{> menu}}` | another template, with the same data |\n| `{{.}}` | the current value; `{{user.name}}` reads inside objects |\n| `{{! note}}` | nothing |",
+          "symbols": []
+        },
+        {
+          "title": "Views",
+          "body": "The templates of a folder. The template `home` is the file `home.html`.\n\n- `dir` — the folder.",
+          "symbols": [
+            "Views"
+          ]
+        },
+        {
+          "title": "Templates",
+          "body": "A folder of templates, each read once.\n\n- `Reload` — reads the files again at every render, for development.\n- `Layout` — a template around every page, which appears in its `{{{content}}}`. Empty for none.\n\n```p21\nviews.Layout = \"base\"\nc.HTML(200, views.Render(\"home\", data))\n```",
+          "symbols": [
+            "Templates"
+          ]
+        },
+        {
+          "title": "Templates.Render",
+          "body": "The page as text, inside the layout. Errors have the kind `template`.\n\n- `name` — the template.\n- `data` — the data, also available in the layout.",
+          "symbols": [
+            "Templates.Render"
+          ]
+        },
+        {
+          "title": "Templates.Fragment",
+          "body": "The same without the layout, for parts of a page or e-mails.\n\n- `name` — the template.\n- `data` — the data.",
+          "symbols": [
+            "Templates.Fragment"
+          ]
+        },
+        {
+          "title": "Compile",
+          "body": "Reads a template from text instead of a file.\n\n- `text` — the template.\n\n```p21\ngreeting := web.Compile(\"Hello, {{name}}\")\n@views.RenderNodes(greeting, data)\n```",
+          "symbols": [
+            "Compile"
+          ]
+        },
+        {
+          "title": "Node",
+          "body": "A piece of a compiled template.",
+          "symbols": []
+        },
+        {
+          "title": "Templates.RenderNodes",
+          "body": "Renders a template from `Compile`. The folder provides those named in `{{> }}`.\n\n- `nodes` — the compiled template.\n- `data` — the data.",
+          "symbols": [
+            "Templates.RenderNodes"
+          ]
+        },
+        {
+          "title": "Escape",
+          "body": "Escapes the characters with a meaning in HTML.\n\n- `s` — the text.",
+          "symbols": [
+            "Escape"
+          ]
+        }
+      ]
+    }
+  ],
+  "symbols": [
+    {
+      "name": "App",
+      "kind": "type",
+      "signature": "type App {\n    Srv: server.Server\n}",
+      "members": [
+        "Srv"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "Templates",
+      "kind": "type",
+      "signature": "type Templates {\n    Reload: bool\n    Layout: string\n}",
+      "members": [
+        "Reload",
+        "Layout"
+      ],
+      "topic": "templates"
+    },
+    {
+      "name": "New",
+      "kind": "function",
+      "signature": "func New() : App",
+      "members": [],
+      "topic": "routes"
+    },
+    {
+      "name": "Logger",
+      "kind": "function",
+      "signature": "func Logger(log: func(string)) : func(*server.Ctx, func())",
+      "members": [
+        "log"
+      ],
+      "topic": "middleware"
+    },
+    {
+      "name": "CORS",
+      "kind": "function",
+      "signature": "func CORS(origin: string) : func(*server.Ctx, func())",
+      "members": [
+        "origin"
+      ],
+      "topic": "middleware"
+    },
+    {
+      "name": "Login",
+      "kind": "function",
+      "signature": "func Login(c: *server.Ctx, secret: string, user: string, hours: int)",
+      "members": [
+        "c",
+        "secret",
+        "user",
+        "hours"
+      ],
+      "topic": "middleware"
+    },
+    {
+      "name": "Logout",
+      "kind": "function",
+      "signature": "func Logout(c: *server.Ctx)",
+      "members": [
+        "c"
+      ],
+      "topic": "middleware"
+    },
+    {
+      "name": "User",
+      "kind": "function",
+      "signature": "func User(c: *server.Ctx, secret: string) : string",
+      "members": [
+        "c",
+        "secret"
+      ],
+      "topic": "middleware"
+    },
+    {
+      "name": "Session",
+      "kind": "function",
+      "signature": "func Session(secret: string, login: string) : func(*server.Ctx, func())",
+      "members": [
+        "secret",
+        "login"
+      ],
+      "topic": "middleware"
+    },
+    {
+      "name": "Views",
+      "kind": "function",
+      "signature": "func Views(dir: string) : Templates",
+      "members": [
+        "dir"
+      ],
+      "topic": "templates"
+    },
+    {
+      "name": "Escape",
+      "kind": "function",
+      "signature": "func Escape(s: string) : string",
+      "members": [
+        "s"
+      ],
+      "topic": "templates"
+    },
+    {
+      "name": "Compile",
+      "kind": "function",
+      "signature": "func Compile(text: string) : Node[]",
+      "members": [
+        "text"
+      ],
+      "topic": "templates"
+    },
+    {
+      "name": "App.Group",
+      "kind": "method",
+      "signature": "func (*App) Group(prefix: string) : Group",
+      "members": [
+        "prefix"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "Group.Group",
+      "kind": "method",
+      "signature": "func (*Group) Group(prefix: string) : Group",
+      "members": [
+        "prefix"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "App.Use",
+      "kind": "method",
+      "signature": "func (*App) Use(mw: func(*server.Ctx, func()))",
+      "members": [
+        "mw"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "Group.Use",
+      "kind": "method",
+      "signature": "func (*Group) Use(mw: func(*server.Ctx, func()))",
+      "members": [
+        "mw"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "Group.Get",
+      "kind": "method",
+      "signature": "func (*Group) Get(p: string, h: func(*server.Ctx))",
+      "members": [
+        "p",
+        "h"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "Group.Post",
+      "kind": "method",
+      "signature": "func (*Group) Post(p: string, h: func(*server.Ctx))",
+      "members": [
+        "p",
+        "h"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "Group.Put",
+      "kind": "method",
+      "signature": "func (*Group) Put(p: string, h: func(*server.Ctx))",
+      "members": [
+        "p",
+        "h"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "Group.Patch",
+      "kind": "method",
+      "signature": "func (*Group) Patch(p: string, h: func(*server.Ctx))",
+      "members": [
+        "p",
+        "h"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "Group.Delete",
+      "kind": "method",
+      "signature": "func (*Group) Delete(p: string, h: func(*server.Ctx))",
+      "members": [
+        "p",
+        "h"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "App.Get",
+      "kind": "method",
+      "signature": "func (*App) Get(p: string, h: func(*server.Ctx))",
+      "members": [
+        "p",
+        "h"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "App.Post",
+      "kind": "method",
+      "signature": "func (*App) Post(p: string, h: func(*server.Ctx))",
+      "members": [
+        "p",
+        "h"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "App.Put",
+      "kind": "method",
+      "signature": "func (*App) Put(p: string, h: func(*server.Ctx))",
+      "members": [
+        "p",
+        "h"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "App.Patch",
+      "kind": "method",
+      "signature": "func (*App) Patch(p: string, h: func(*server.Ctx))",
+      "members": [
+        "p",
+        "h"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "App.Delete",
+      "kind": "method",
+      "signature": "func (*App) Delete(p: string, h: func(*server.Ctx))",
+      "members": [
+        "p",
+        "h"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "App.Static",
+      "kind": "method",
+      "signature": "func (*App) Static(prefix: string, dir: string)",
+      "members": [
+        "prefix",
+        "dir"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "App.Listen",
+      "kind": "method",
+      "signature": "func (*App) Listen(host: string, port: int) : int",
+      "members": [
+        "host",
+        "port"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "App.ListenTLS",
+      "kind": "method",
+      "signature": "func (*App) ListenTLS(host: string, port: int, cert: string, key: string) : int",
+      "members": [
+        "host",
+        "port",
+        "cert",
+        "key"
+      ],
+      "topic": "routes"
+    },
+    {
+      "name": "App.Run",
+      "kind": "method",
+      "signature": "func (*App) Run()",
+      "members": [],
+      "topic": "routes"
+    },
+    {
+      "name": "App.Stop",
+      "kind": "method",
+      "signature": "func (*App) Stop()",
+      "members": [],
+      "topic": "routes"
+    },
+    {
+      "name": "Templates.Render",
+      "kind": "method",
+      "signature": "func (*Templates) Render(name: string, data: json.Value) : string",
+      "members": [
+        "name",
+        "data"
+      ],
+      "topic": "templates"
+    },
+    {
+      "name": "Templates.Fragment",
+      "kind": "method",
+      "signature": "func (*Templates) Fragment(name: string, data: json.Value) : string",
+      "members": [
+        "name",
+        "data"
+      ],
+      "topic": "templates"
+    },
+    {
+      "name": "Templates.RenderNodes",
+      "kind": "method",
+      "signature": "func (*Templates) RenderNodes(nodes: Node[], data: json.Value) : string",
+      "members": [
+        "nodes",
+        "data"
+      ],
+      "topic": "templates"
+    }
+  ],
+  "settings": [],
+  "changes": [
+    {
+      "version": "0.1",
+      "items": [
+        "First version as a separate package. It was `p21.web` in the standard library.",
+        "Validation of a request by the annotations of a type is now `p21.validate`, in the standard library."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,228 @@
+package web@0.1
+
+use p21.json
+use p21.str
+use p21.io
+use p21.path
+
+const _TEXT := 0
+const _VAR := 1
+const _RAW := 2
+const _SECTION := 3
+const _INVERTED := 4
+const _PARTIAL := 5
+
+type Node {
+    kind: int
+    text: string
+    kids: Node[]
+}
+
+type Templates {
+    dir: string
+    cache: map[string]Node[]
+    Reload: bool
+    Layout: string
+}
+
+func Views(dir: string) : Templates { return Templates{ dir: dir } }
+
+func Escape(s: string) : string {
+    if (not (str.Contains(s, "&") or str.Contains(s, "<") or str.Contains(s, ">") or str.Contains(s, "\"") or str.Contains(s, "'"))) {
+        return s
+    }
+    r := str.Replace(s, "&", "&amp;")
+    r = str.Replace(r, "<", "&lt;")
+    r = str.Replace(r, ">", "&gt;")
+    r = str.Replace(r, "\"", "&quot;")
+    return str.Replace(r, "'", "&#39;")
+}
+
+func Compile(text: string) : Node[] {
+    pos := 0
+    stack : string[] = []
+    root : Node[] = []
+    lv := levels{ l: [root] }
+    kinds : int[] = []
+    n := len(text)
+    while (pos < n) {
+        open := index_from(text, "{{", pos)
+        if (open < 0) {
+            lv.add(Node{ kind: _TEXT, text: str.Sub(text, pos, n - pos) })
+            break
+        }
+        if (open > pos) { lv.add(Node{ kind: _TEXT, text: str.Sub(text, pos, open - pos) }) }
+        triple := open + 2 < n and str.Sub(text, open + 2, 1) == "{"
+        close := -1
+        if (triple) { close = index_from(text, "}}}", open + 3) } else { close = index_from(text, "}}", open + 2) }
+        if (close < 0) { error($"unclosed tag at byte %open", "template") }
+        if (triple) {
+            lv.add(Node{ kind: _RAW, text: str.Trim(str.Sub(text, open + 3, close - open - 3)) })
+            pos = close + 3
+            continue
+        }
+        tag := str.Trim(str.Sub(text, open + 2, close - open - 2))
+        pos = close + 2
+        if (tag == "") { continue }
+        c := (tag#u8[])[0]
+        name := str.Trim(str.Sub(tag, 1, len(tag) - 1))
+        if (c == 35 or c == 94) {
+            stack.push(name)
+            kinds.push(c#int)
+            lv.l.push([])
+        } else if (c == 47) {
+            if (len(stack) == 0 or stack[len(stack) - 1] != name) { error($"unexpected {{/%name}}", "template") }
+            stack.pop()
+            k := kinds.pop()
+            body := lv.l.pop()
+            kind := _SECTION
+            if (k == 94) { kind = _INVERTED }
+            lv.add(Node{ kind: kind, text: name, kids: body })
+        } else if (c == 62) {
+            lv.add(Node{ kind: _PARTIAL, text: name })
+        } else if (c == 33) {
+            continue
+        } else if (c == 38) {
+            lv.add(Node{ kind: _RAW, text: name })
+        } else {
+            lv.add(Node{ kind: _VAR, text: tag })
+        }
+    }
+    if (len(stack) > 0) { error($"unclosed section {{#%1}}", stack[len(stack) - 1], "template") }
+    return lv.l[0]
+}
+
+type levels {
+    l: (Node[])[]
+}
+
+func (v: *levels) add(n: Node) {
+    i := len(v.l) - 1
+    top := v.l[i]
+    v.l[i] = []
+    top.push(n)
+    v.l[i] = top
+}
+
+func index_from(s: string, sub: string, from: int) : int {
+    if (from >= len(s)) { return -1 }
+    i := str.Index(str.Sub(s, from, len(s) - from), sub)
+    if (i < 0) { return -1 }
+    return from + i
+}
+
+func (t: *Templates) load(name: string) : Node[] {
+    if (not t.Reload and t.cache.has(name)) { return t.cache[name] }
+    text, err := io.ReadFile(path.Join(t.dir, name + ".html"))
+    if (err != null) { error($"template \"%name\": %1", err.message, "template") }
+    nodes, cerr := Compile(text)
+    if (cerr != null) { error($"template \"%name\": %1", cerr.message, "template") }
+    t.cache[name] = nodes
+    return nodes
+}
+
+type rstate {
+    ctx: json.Value[]
+    out: string[]
+}
+
+func (t: *Templates) Render(name: string, data: json.Value) : string {
+    page, err := t.Fragment(name, data)
+    if (err != null) { error(err) }
+    if (t.Layout == "") { return page }
+    nodes, lerr := t.load(t.Layout)
+    if (lerr != null) { error(lerr) }
+    content := json.Object()
+    content.Set("content", json.Str(page))
+    st := rstate{ ctx: [data, content] }
+    _, rerr := t.render(nodes, &st, 0)
+    if (rerr != null) { error(rerr) }
+    return str.Join(st.out, "")
+}
+
+func (t: *Templates) Fragment(name: string, data: json.Value) : string {
+    nodes, err := t.load(name)
+    if (err != null) { error(err) }
+    return t.RenderNodes(nodes, data)
+}
+
+func (t: *Templates) RenderNodes(nodes: Node[], data: json.Value) : string {
+    st := rstate{ ctx: [data] }
+    _, rerr := t.render(nodes, &st, 0)
+    if (rerr != null) { error(rerr) }
+    return str.Join(st.out, "")
+}
+
+func lookup(st: *rstate, name: string) : json.Value {
+    if (name == ".") { return st.ctx[len(st.ctx) - 1] }
+    parts := str.Split(name, ".")
+    for (i := len(st.ctx) - 1; i >= 0; i--) {
+        v := st.ctx[i]
+        if (v.Kind == json.OBJECT and v.Has(parts[0])) {
+            r := v.Get(parts[0])
+            for (j := 1; j < len(parts); j++) { r = r.Get(parts[j]) }
+            return r
+        }
+    }
+    return json.Null()
+}
+
+func text_of(v: json.Value) : string {
+    if (v.Kind == json.STRING) { return v.S }
+    if (v.Kind == json.NUMBER) {
+        if (v.Raw != "") { return v.Raw }
+        return $"%1", v.N
+    }
+    if (v.Kind == json.BOOL) {
+        if (v.B) { return "true" }
+        return "false"
+    }
+    if (v.Kind == json.NULL) { return "" }
+    return json.Stringify(v)
+}
+
+func truthy(v: json.Value) : bool {
+    if (v.Kind == json.NULL) { return false }
+    if (v.Kind == json.BOOL) { return v.B }
+    if (v.Kind == json.ARRAY) { return len(v.Items) > 0 }
+    if (v.Kind == json.STRING) { return v.S != "" }
+    return true
+}
+
+func (t: *Templates) render(nodes: Node[], st: *rstate, depth: int) {
+    if (depth > 32) { error("template recursion too deep", "template") }
+    for (n in nodes) {
+        if (n.kind == _TEXT) {
+            st.out.push(n.text)
+        } else if (n.kind == _VAR) {
+            st.out.push(Escape(text_of(lookup(st, n.text))))
+        } else if (n.kind == _RAW) {
+            st.out.push(text_of(lookup(st, n.text)))
+        } else if (n.kind == _SECTION) {
+            v := lookup(st, n.text)
+            if (v.Kind == json.ARRAY) {
+                for (item in v.Items) {
+                    st.ctx.push(item)
+                    _, e := t.render(n.kids, st, depth + 1)
+                    st.ctx.pop()
+                    if (e != null) { error(e) }
+                }
+            } else if (truthy(v)) {
+                st.ctx.push(v)
+                _, e := t.render(n.kids, st, depth + 1)
+                st.ctx.pop()
+                if (e != null) { error(e) }
+            }
+        } else if (n.kind == _INVERTED) {
+            if (not truthy(lookup(st, n.text))) {
+                _, e := t.render(n.kids, st, depth + 1)
+                if (e != null) { error(e) }
+            }
+        } else if (n.kind == _PARTIAL) {
+            p, le := t.load(n.text)
+            if (le != null) { error(le) }
+            _, e := t.render(p, st, depth + 1)
+            if (e != null) { error(e) }
+        }
+    }
+}

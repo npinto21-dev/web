@@ -1,0 +1,44 @@
+package web@0.1
+
+use p21.server
+use p21.json
+use p21.jwt
+use p21.str
+use p21.time
+
+const _SESSION_COOKIE := "p21s"
+
+func Login(c: *server.Ctx, secret: string, user: string, hours: int) {
+    claims := json.Object()
+    claims.Set("sub", json.Str(user))
+    claims.Set("exp", json.Int(time.NowMs() / 1000 + hours * 3600))
+    tok, err := jwt.Sign(claims, "HS256", secret#u8[])
+    if (err != null) { error(err) }
+    c.SetCookie(server.Cookie{ Name: _SESSION_COOKIE, Value: tok, MaxAge: hours * 3600, HttpOnly: true, Secure: c.Secure() })
+}
+
+func Logout(c: *server.Ctx) { c.SetCookie(server.Cookie{ Name: _SESSION_COOKIE, Value: "", MaxAge: -1, HttpOnly: true }) }
+
+func User(c: *server.Ctx, secret: string) : string {
+    tok := c.Cookie(_SESSION_COOKIE)
+    if (tok == "") { return "" }
+    claims, err := jwt.Verify(tok, "HS256", secret#u8[])
+    if (err != null) { return "" }
+    return claims.Get("sub").Str()
+}
+
+func Session(secret: string, login: string) : func(*server.Ctx, func()) {
+    return func(c: *server.Ctx, next: func()) {
+        u := User(c, secret)
+        if (u == "") {
+            if (str.Contains(c.Header("accept"), "application/json") or login == "") {
+                c.Text(401, "unauthorized\n")
+            } else {
+                c.Redirect(303, login)
+            }
+            return
+        }
+        c.Values["user"] = u
+        next()
+    }
+}

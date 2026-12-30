@@ -1,0 +1,88 @@
+package web@0.1
+
+use p21.server
+use p21.str
+
+type App {
+    Srv: server.Server
+    root: Group
+}
+
+type Group {
+    srv: *server.Server
+    prefix: string
+    mws: (func(*server.Ctx, func()))[]
+}
+
+func New() : App {
+    a := App{ Srv: server.New() }
+    return a
+}
+
+func (a: *App) Group(prefix: string) : Group { return Group{ srv: &a.Srv, prefix: clean(prefix) } }
+
+func (g: *Group) Group(prefix: string) : Group {
+    return Group{ srv: g.srv, prefix: g.prefix + clean(prefix), mws: g.mws }
+}
+
+func clean(p: string) : string {
+    if (p == "" or p == "/") { return "" }
+    q := p
+    if (not str.StartsWith(q, "/")) { q = "/" + q }
+    if (str.EndsWith(q, "/")) { q = str.Sub(q, 0, len(q) - 1) }
+    return q
+}
+
+func (a: *App) Use(mw: func(*server.Ctx, func())) { a.Srv.Use(mw) }
+
+func (g: *Group) Use(mw: func(*server.Ctx, func())) { g.mws.push(mw) }
+
+func (g: *Group) handle(method: string, p: string, h: func(*server.Ctx)) {
+    full := g.prefix + p
+    if (full == "") { full = "/" }
+    if (len(g.mws) == 0) {
+        g.srv.Handle(method, full, h)
+        return
+    }
+    mws := g.mws
+    g.srv.Handle(method, full, func(c: *server.Ctx) { run(mws, 0, c, h) })
+}
+
+func run(mws: (func(*server.Ctx, func()))[], i: int, c: *server.Ctx, h: func(*server.Ctx)) {
+    if (i == len(mws)) {
+        _, err := h(c)
+        if (err != null) { error(err) }
+        return
+    }
+    mw := mws[i]
+    _, err := mw(c, func() { run(mws, i + 1, c, h) })
+    if (err != null) { error(err) }
+}
+
+func (g: *Group) Get(p: string, h: func(*server.Ctx)) { g.handle("GET", p, h) }
+func (g: *Group) Post(p: string, h: func(*server.Ctx)) { g.handle("POST", p, h) }
+func (g: *Group) Put(p: string, h: func(*server.Ctx)) { g.handle("PUT", p, h) }
+func (g: *Group) Patch(p: string, h: func(*server.Ctx)) { g.handle("PATCH", p, h) }
+func (g: *Group) Delete(p: string, h: func(*server.Ctx)) { g.handle("DELETE", p, h) }
+
+func (a: *App) Get(p: string, h: func(*server.Ctx)) { a.root.srv = &a.Srv; a.root.handle("GET", p, h) }
+func (a: *App) Post(p: string, h: func(*server.Ctx)) { a.root.srv = &a.Srv; a.root.handle("POST", p, h) }
+func (a: *App) Put(p: string, h: func(*server.Ctx)) { a.root.srv = &a.Srv; a.root.handle("PUT", p, h) }
+func (a: *App) Patch(p: string, h: func(*server.Ctx)) { a.root.srv = &a.Srv; a.root.handle("PATCH", p, h) }
+func (a: *App) Delete(p: string, h: func(*server.Ctx)) { a.root.srv = &a.Srv; a.root.handle("DELETE", p, h) }
+func (a: *App) Static(prefix: string, dir: string) { a.Srv.Static(prefix, dir) }
+
+func (a: *App) Listen(host: string, port: int) : int {
+    p, err := a.Srv.Listen(host, port)
+    if (err != null) { error(err) }
+    return p
+}
+
+func (a: *App) ListenTLS(host: string, port: int, cert: string, key: string) : int {
+    p, err := a.Srv.ListenTLS(host, port, cert, key)
+    if (err != null) { error(err) }
+    return p
+}
+
+func (a: *App) Run() { a.Srv.Run() }
+func (a: *App) Stop() { a.Srv.Stop() }

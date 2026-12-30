@@ -1,0 +1,115 @@
+use p21l.web
+use p21.io
+use p21.os
+use p21.path
+use p21.server
+use p21.http
+use p21.json
+use p21.str
+
+SEGREDO := "segredo-de-teste-com-32-bytes!!!"
+
+type Conta {
+    Nome: string
+    Saldo: decimal
+}
+
+tpl, terr := web.Compile($'<h1>{{titulo}}</h1>{{#contas}}<li>{{Nome}}: {{Saldo}}€</li>{{/contas}}{{^contas}}<p>sem contas</p>{{/contas}}{{{extra}}}|{{user.nome}}|{{!comentário}}')
+if (terr != null) { @"compile: %1", terr.message }
+views := web.Views("nao-existe")
+dados := json.Object()
+dados.Set("titulo", json.Str("<Contas> & \"saldos\""))
+lista := json.Array()
+for (c in [Conta{ Nome: "Banco 'A'", Saldo: 1234.50m }, Conta{ Nome: "Poupança", Saldo: 10m }]) { lista.Push(c.toObject()) }
+dados.Set("contas", lista)
+dados.Set("extra", json.Str("<b>ok</b>"))
+u := json.Object()
+u.Set("nome", json.Str("ana"))
+dados.Set("user", u)
+@views.RenderNodes(tpl, dados)
+vazio := json.Object()
+vazio.Set("contas", json.Array())
+@views.RenderNodes(tpl, vazio)
+_, berr := web.Compile("{{#a}}x")
+@"bad template: %1", berr.message
+_, perr := views.Render("falta", vazio)
+@"missing view: %1", str.Contains(perr.message, "falta")
+
+dir := "/tmp"
+id := $"p21web_%1_", os.Pid()
+io.WriteFile(path.Join(dir, id + "base.html"), "<title>{{titulo}}</title><main>{{{content}}}</main>")
+io.WriteFile(path.Join(dir, id + "conta.html"), "<h1>{{nome}}</h1>")
+pages := web.Views(dir)
+page := json.Object()
+page.Set("titulo", json.Str("A & B"))
+page.Set("nome", json.Str("<Ana>"))
+@pages.Render(id + "conta", page)
+pages.Layout = id + "base"
+@pages.Render(id + "conta", page)
+@pages.Fragment(id + "conta", page)
+pages.Layout = "falta"
+_, lerr := pages.Render(id + "conta", page)
+@"missing layout: %1", str.Contains(lerr.message, "falta")
+io.Remove(path.Join(dir, id + "base.html"))
+io.Remove(path.Join(dir, id + "conta.html"))
+
+app := web.New()
+logs : string[] = []
+app.Use(web.Logger(func(s: string) { logs.push(s) }))
+app.Use(web.CORS("https://app.exemplo"))
+app.Get("/", func(c: *server.Ctx) { c.Text(200, "início") })
+app.Post("/login", func(c: *server.Ctx) {
+    if (c.Form("password") != "certa") {
+        c.Text(403, "não")
+        return
+    }
+    web.Login(c, SEGREDO, c.Form("user"), 1)
+    c.Redirect(303, "/app")
+})
+app.Get("/logout", func(c: *server.Ctx) {
+    web.Logout(c)
+    c.Redirect(303, "/")
+})
+area := app.Group("/app")
+area.Use(web.Session(SEGREDO, "/login"))
+area.Get("", func(c: *server.Ctx) { c.Text(200, "olá " + c.Values["user"]) })
+api := area.Group("api/")
+api.Use(func(c: *server.Ctx, next: func()) {
+    c.SetHeader("X-Api", "1")
+    next()
+})
+api.Get("/contas/:id", func(c: *server.Ctx) { c.Text(200, $"conta %1 de %2", c.Param("id"), c.Values["user"]) })
+app.Get("/stop", func(c: *server.Ctx) {
+    c.Text(200, "bye")
+    app.Stop()
+})
+port := app.Listen("127.0.0.1", 0)
+t := spawn(func() { app.Run() })
+base := $"http://127.0.0.1:%port"
+nf : map[string]string = {}
+cl := http.NewClient()
+cl.MaxRedirects = 0
+@"root: %1 cors=%2", http.Get(base + "/").Body#string, http.Get(base + "/").Header("access-control-allow-origin")
+pre := cl.Do("OPTIONS", base + "/app/api/contas/1", nf, [])
+@"preflight: %1 %2", pre.Status, pre.Header("access-control-allow-methods")
+r0 := cl.Do("GET", base + "/app", nf, [])
+@"no session: %1 -> %2", r0.Status, r0.Header("location")
+js : map[string]string = {"accept": "application/json"}
+@"no session json: %1", cl.Do("GET", base + "/app/api/contas/1", js, []).Status
+form : map[string]string = {"content-type": "application/x-www-form-urlencoded"}
+@"wrong password: %1", cl.Do("POST", base + "/login", form, "user=ana&password=errada"#u8[]).Status
+lr := cl.Do("POST", base + "/login", form, "user=ana&password=certa"#u8[])
+ck := str.Split(lr.Header("set-cookie"), ";")[0]
+@"login: %1 -> %2 httponly=%3", lr.Status, lr.Header("location"), str.Contains(lr.Header("set-cookie"), "HttpOnly")
+withc : map[string]string = {"cookie": ck}
+@"app: %1", cl.Do("GET", base + "/app", withc, []).Body#string
+ar := cl.Do("GET", base + "/app/api/contas/7", withc, [])
+@"api: %1 x-api=%2", ar.Body#string, ar.Header("x-api")
+forged : map[string]string = {"cookie": ck + "x"}
+@"forged: %1", cl.Do("GET", base + "/app", forged, []).Status
+lo := cl.Do("GET", base + "/logout", withc, [])
+@"logout: %1 %2", lo.Status, str.Contains(lo.Header("set-cookie"), "Max-Age=0")
+http.Get(base + "/stop")
+await(t)
+first := str.Split(logs[0], " ")
+@"logs: %1 first=%2 %3 %4", len(logs) > 5, first[0], first[1], first[2]

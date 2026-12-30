@@ -1,0 +1,27 @@
+package web@0.1
+
+use p21.server
+use p21.time
+
+func Logger(log: func(string)) : func(*server.Ctx, func()) {
+    return func(c: *server.Ctx, next: func()) {
+        t0 := time.NowMs()
+        next()
+        log($"%1 %2 %3 %4ms", c.Method, c.Path, c.Status, time.NowMs() - t0)
+    }
+}
+
+func CORS(origin: string) : func(*server.Ctx, func()) {
+    return func(c: *server.Ctx, next: func()) {
+        c.SetHeader("Access-Control-Allow-Origin", origin)
+        c.SetHeader("Vary", "Origin")
+        if (c.Method == "OPTIONS") {
+            c.SetHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+            c.SetHeader("Access-Control-Allow-Headers", "Content-Type, Authorization")
+            c.SetHeader("Access-Control-Max-Age", "600")
+            c.Text(204, "")
+            return
+        }
+        next()
+    }
+}
