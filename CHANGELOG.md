@@ -5,3 +5,4 @@
 - First version as a separate package. It was `p21.web` in the standard library.
 - Validation of a request by the annotations of a type is now `p21.validate`, in the
   standard library.
+- 0.1.1: `p21.mod` says that the package needs Pinto21 1.1 or newer.
