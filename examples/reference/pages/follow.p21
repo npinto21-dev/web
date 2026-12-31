@@ -1,0 +1,63 @@
+package pages@1.0
+
+use p21.async
+use p21.io
+use p21l.content
+
+const _EVERY_MS := 1000
+
+type Source {
+    Reference: string
+    Modules: string[]
+    Views: string
+    Public: string
+    Log: func(string)
+}
+
+func Open(from: Source) : Site {
+    reference, unread := content.Load(from.Reference)
+    if (unread != null) { error(unread) }
+    for (file in content.ModuleFiles(from.Modules)) {
+        _, skipped := reference.Add(file)
+        if (skipped != null) { from.Log("package not shown: " + skipped.message) }
+    }
+    site, err := Build(&reference, from.Views, from.Public)
+    if (err != null) { error(err) }
+    return site
+}
+
+func Follow(s: *Site, from: Source) : task[void] {
+    before := state(from)
+    return spawn(func() {
+        while (true) {
+            _, stopped := async.Sleep(_EVERY_MS)
+            if (stopped != null) { return }
+            now := state(from)
+            if (now == before) { continue }
+            before = now
+            fresh, err := Open(from)
+            if (err != null) {
+                from.Log("reference not updated: " + err.message)
+                continue
+            }
+            *s = fresh
+            from.Log("reference updated")
+        }
+    })
+}
+
+func state(from: Source) : string {
+    files := content.ModuleFiles(from.Modules)
+    files.push(from.Reference)
+    for (folder in [from.Views, from.Public]) {
+        names, err := io.ReadDir(folder)
+        if (err != null) { continue }
+        for (name in names) { files.push(folder + "/" + name) }
+    }
+    out := ""
+    for (file in files) {
+        info, err := io.Stat(file)
+        if (err == null) { out += $"%file %info.Size %info.ModTime\n" }
+    }
+    return out
+}

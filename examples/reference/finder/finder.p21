@@ -34,24 +34,27 @@ type ranked {
 
 func Build(r: *content.Reference) : Index {
     x := Index{}
-    for (part in r.Parts) {
-        for (chapter in part.Chapters) {
-            url := part.ChapterURL(chapter)
-            for (s in chapter.Sections) {
-                e := Entry{ Title: s.Title, Chapter: chapter.Title, URL: url, Text: markup.Plain(s.Body), symbol: len(s.Symbols) > 0 }
-                if (s.Title == "") {
-                    e.Title = chapter.Title
-                    e.Text = chapter.Summary + " " + e.Text
-                } else {
-                    e.URL += "#" + markup.Anchor(s.Title)
-                }
-                e.title = str.Lower(e.Title)
-                e.text = str.Lower(e.Text)
-                x.entries.push(e)
+    for (part in r.Parts) { x.add(part, "") }
+    for (part in r.Modules()) { x.add(part, part.Title + ": ") }
+    return x
+}
+
+func (x: *Index) add(part: content.Part, prefix: string) {
+    for (chapter in part.Chapters) {
+        url := part.ChapterURL(chapter)
+        for (s in chapter.Sections) {
+            e := Entry{ Title: s.Title, Chapter: prefix + chapter.Title, URL: url, Text: markup.Plain(s.Body), symbol: len(s.Symbols) > 0 }
+            if (s.Title == "") {
+                e.Title = chapter.Title
+                if (not str.StartsWith(e.Text, chapter.Summary)) { e.Text = chapter.Summary + " " + e.Text }
+            } else {
+                e.URL += "#" + markup.Anchor(s.Title)
             }
+            e.title = str.Lower(e.Title)
+            e.text = str.Lower(e.Text)
+            x.entries.push(e)
         }
     }
-    return x
 }
 
 func (x: *Index) Search(query: string) : Found[] {

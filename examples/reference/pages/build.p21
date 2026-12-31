@@ -5,11 +5,9 @@ use p21.crypto
 use p21.encoding
 use p21.io
 use p21.json
-use p21.str
 use p21@npinto21-dev/web@v0
 use p21l.content
 use p21l.finder
-use p21l.markup
 
 type page {
     body: u8[]
@@ -39,24 +37,29 @@ func Build(r: *content.Reference, views: string, public: string) : Site {
     styles, err := assets_version(public)
     if (err != null) { error(err) }
     s.assets = styles
-    order : string[] = []
+    all := [home(r)]
+    order : json.Value[] = []
+    for (part in r.Parts) { append(&order, chapter_entries(part, "")) }
     for (part in r.Parts) {
-        for (chapter in part.Chapters) { order.push(part.ChapterURL(chapter)) }
+        all.push(part_page(part))
+        for (chapter in part.Chapters) { all.push(chapter_page(part, chapter, order)) }
     }
-    _, failed := s.add(home(r))
-    if (failed != null) { error(failed) }
-    for (part in r.Parts) {
-        _, wrong := s.add(part_page(part))
-        if (wrong != null) { error(wrong) }
-        for (chapter in part.Chapters) {
-            _, bad := s.add(chapter_page(r, part, chapter, order))
-            if (bad != null) { error(bad) }
-        }
+    if (len(r.Modules()) > 0) { all.push(packages_page(r)) }
+    for (part in r.Modules()) {
+        for (chapter in part.Chapters) { all.push(chapter_page(part, chapter, chapter_entries(part, ""))) }
+    }
+    for (v in all) {
+        _, failed := s.add(v)
+        if (failed != null) { error(failed) }
     }
     missing, lost := s.render(view{ title: "Page not found", template: "missing", data: json.Object() })
     if (lost != null) { error(lost) }
     s.missing = missing#u8[]
     return s
+}
+
+func append(list: *(json.Value[]), more: json.Value[]) {
+    for (x in more) { (*list).push(x) }
 }
 
 func (s: *Site) add(v: view) {
@@ -72,7 +75,8 @@ func (s: *Site) render(v: view) : string {
     v.data.Set("home", json.Bool(v.path == "/"))
     v.data.Set("version", json.Str(s.reference.Version))
     v.data.Set("assets", json.Str(s.assets))
-    v.data.Set("parts", navigation(&s.reference, v.path))
+    v.data.Set("parts", tabs(&s.reference, v.path))
+    v.data.Set("menu", menu(&s.reference, v.path))
     if (not v.data.Has("query")) { v.data.Set("query", json.Str("")) }
     html, err := s.views.Render(v.template, v.data)
     if (err != null) { error(err) }
@@ -89,26 +93,4 @@ func assets_version(public: string) : string {
     return digest(bytes.Join(parts))
 }
 
-func digest(data: u8[]) : string { return str.Sub(encoding.Hex(crypto.SHA256(data)), 0, 16) }
-
-func navigation(r: *content.Reference, current: string) : json.Value {
-    parts := json.Array()
-    for (part in r.Parts) {
-        chapters := json.Array()
-        for (chapter in part.Chapters) { chapters.Push(entry(chapter.Title, part.ChapterURL(chapter), chapter.Summary, current)) }
-        o := entry(part.Title, part.URL(), part.Summary, current)
-        o.Set("inside", json.Bool(current == part.URL() or str.StartsWith(current, part.URL() + "/")))
-        o.Set("chapters", chapters)
-        parts.Push(o)
-    }
-    return parts
-}
-
-func entry(name: string, url: string, summary: string, current: string) : json.Value {
-    o := json.Object()
-    o.Set("name", json.Str(name))
-    o.Set("url", json.Str(url))
-    o.Set("summary", json.Str(summary))
-    o.Set("current", json.Bool(url == current))
-    return o
-}
+func digest(data: u8[]) : string { return encoding.Hex(bytes.Slice(crypto.SHA256(data), 0, 8)) }

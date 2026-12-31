@@ -3,7 +3,8 @@
   <main id="main" class="text">
     <p class="crumb"><a href="{{part_url}}">{{part}}</a></p>
     <h1>{{title}}</h1>
-    <p class="lead">{{summary}}</p>
+    {{#summary}}<p class="lead">{{summary}}</p>{{/summary}}
+    {{#module_version}}<p class="use"><span>version {{module_version}}</span></p>{{/module_version}}
     {{#package}}<p class="use"><code>use {{package}}</code> <span>version {{package_version}}</span></p>{{/package}}
     <details class="contents-small"><summary>On this page</summary><ol>{{#contents}}<li><a href="#{{id}}">{{title}}</a></li>{{/contents}}</ol></details>
     {{#sections}}<section{{#id}} id="{{id}}"{{/id}}{{#symbol}} class="symbol"{{/symbol}}>

@@ -3,6 +3,9 @@ package content@1.0
 use p21.io
 use p21.json
 
+const INDEX := "index"
+const PACKAGES := "packages"
+
 const _SCHEMA := 1
 
 type Symbol {
@@ -31,6 +34,7 @@ type Part {
     Id: string
     Title: string
     Summary: string
+    Version: string
     Sections: Section[]
     Chapters: Chapter[]
 }
@@ -39,7 +43,10 @@ type Reference {
     Schema: int
     Version: string
     Parts: Part[]
+    modules: Part[]
 }
+
+func (r: Reference) Modules() : Part[] { return r.modules }
 
 func Load(file: string) : Reference {
     text, unread := io.ReadFile(file)
@@ -55,7 +62,10 @@ func Load(file: string) : Reference {
 
 func (p: Part) URL() : string { return "/" + p.Id }
 
-func (p: Part) ChapterURL(c: Chapter) : string { return $"/%1/%2", p.Id, c.Id }
+func (p: Part) ChapterURL(c: Chapter) : string {
+    if (c.Id == INDEX) { return p.URL() }
+    return $"/%1/%2", p.Id, c.Id
+}
 
 func (c: Chapter) Signatures(s: Section) : string[] {
     out : string[] = []

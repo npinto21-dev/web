@@ -2,6 +2,7 @@ package pages@1.0
 
 use p21.json
 use p21.str
+use p21@npinto21-dev/web@v0
 use p21l.content
 use p21l.markup
 
@@ -10,6 +11,7 @@ func home(r: *content.Reference) : view {
     data.Set("sample", json.Str(sample(r)))
     data.Set("start", json.Str(r.Parts[0].URL()))
     if (len(r.Parts[0].Chapters) > 0) { data.Set("start", json.Str(r.Parts[0].ChapterURL(r.Parts[0].Chapters[0]))) }
+    data.Set("shelves", shelves(r))
     return view{ path: "/", title: "Pinto21 reference", template: "home", data: data,
                  description: "The reference of the Pinto21 language: types, statements, errors and the standard library." }
 }
@@ -33,17 +35,30 @@ func part_page(part: content.Part) : view {
     for (s in part.Sections) { body += markup.Render(s.Body, links(part.Id)) }
     data.Set("title", json.Str(part.Title))
     data.Set("body", json.Str(body))
-    chapters := json.Array()
-    for (chapter in part.Chapters) { chapters.Push(entry(chapter.Title, part.ChapterURL(chapter), chapter.Summary, "")) }
-    data.Set("list", chapters)
+    data.Set("list", list(chapter_entries(part, "")))
     return view{ path: part.URL(), title: part.Title, description: part.Summary, template: "part", data: data }
 }
 
-func chapter_page(r: *content.Reference, part: content.Part, chapter: content.Chapter, order: string[]) : view {
+func packages_page(r: *content.Reference) : view {
+    data := json.Object()
+    data.Set("title", json.Str(_PACKAGES_TITLE))
+    data.Set("body", json.Str("<p>" + web.Escape(_PACKAGES_SUMMARY) + "</p>"))
+    data.Set("list", list(module_entries(r, "")))
+    return view{ path: _PACKAGES_URL, title: _PACKAGES_TITLE, description: _PACKAGES_SUMMARY, template: "part", data: data }
+}
+
+func chapter_page(part: content.Part, chapter: content.Chapter, order: json.Value[]) : view {
     path := part.ChapterURL(chapter)
     data := json.Object()
+    title := chapter.Title
+    if (part.Version != "") {
+        title = part.Title + ": " + chapter.Title
+        data.Set("module_version", json.Str(part.Version))
+    }
+    summary := chapter.Summary
+    if (len(chapter.Sections) > 0 and str.StartsWith(markup.Plain(chapter.Sections[0].Body), summary)) { summary = "" }
     data.Set("title", json.Str(chapter.Title))
-    data.Set("summary", json.Str(chapter.Summary))
+    data.Set("summary", json.Str(summary))
     data.Set("part", json.Str(part.Title))
     data.Set("part_url", json.Str(part.URL()))
     data.Set("package", json.Str(chapter.Package))
@@ -65,36 +80,27 @@ func chapter_page(r: *content.Reference, part: content.Part, chapter: content.Ch
     }
     data.Set("sections", sections)
     data.Set("contents", titles)
-    neighbours(r, data, path, order)
-    return view{ path: path, title: chapter.Title, description: chapter.Summary, template: "chapter", data: data }
+    neighbours(data, path, order)
+    return view{ path: path, title: title, description: chapter.Summary, template: "chapter", data: data }
 }
 
-func neighbours(r: *content.Reference, data: json.Value, path: string, order: string[]) {
+func neighbours(data: json.Value, path: string, order: json.Value[]) {
     before := json.Null()
     next := json.Null()
-    for (i, url in order) {
-        if (url != path) { continue }
-        if (i > 0) { before = chapter_at(r, order[i - 1]) }
-        if (i + 1 < len(order)) { next = chapter_at(r, order[i + 1]) }
+    for (i, e in order) {
+        if (e.Get("url").Str() != path) { continue }
+        if (i > 0) { before = order[i - 1] }
+        if (i + 1 < len(order)) { next = order[i + 1] }
     }
     data.Set("before", before)
     data.Set("next", next)
-}
-
-func chapter_at(r: *content.Reference, url: string) : json.Value {
-    for (part in r.Parts) {
-        for (chapter in part.Chapters) {
-            if (part.ChapterURL(chapter) == url) { return entry(chapter.Title, url, chapter.Summary, "") }
-        }
-    }
-    return json.Null()
 }
 
 func links(part: string) : func(string) : string {
     return func(target: string) : string {
         if (str.Contains(target, "://") or str.StartsWith(target, "#")) { return target }
         if (str.StartsWith(target, "../")) { return "/" + without_suffix(str.Sub(target, 3, len(target))) }
-        return $"/%part/%1", without_suffix(target)
+        return "/" + without_suffix($"%part/%target")
     }
 }
 

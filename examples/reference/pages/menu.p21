@@ -1,0 +1,88 @@
+package pages@1.0
+
+use p21.json
+use p21.str
+use p21l.content
+
+const _PACKAGES_URL := "/" + content.PACKAGES
+const _PACKAGES_TITLE := "Packages"
+const _PACKAGES_SUMMARY := "The packages installed on this computer, or in the folders this site was told to read."
+
+func tabs(r: *content.Reference, current: string) : json.Value {
+    out := json.Array()
+    for (part in r.Parts) { out.Push(tab(part.Title, part.URL(), current)) }
+    if (len(r.Modules()) > 0) { out.Push(tab(_PACKAGES_TITLE, _PACKAGES_URL, current)) }
+    return out
+}
+
+func tab(name: string, url: string, current: string) : json.Value {
+    o := entry(name, url, "", current)
+    o.Set("inside", json.Bool(is_inside(current, url)))
+    return o
+}
+
+func menu(r: *content.Reference, current: string) : json.Value {
+    out := json.Array()
+    nowhere := true
+    for (t in tabs(r, current).Items) { nowhere = nowhere and not t.Get("inside").Bool() }
+    for (part in r.Parts) {
+        o := entry(part.Title, part.URL(), "", current)
+        if (nowhere or is_inside(current, part.URL())) { o.Set("chapters", list(chapter_entries(part, current))) }
+        out.Push(o)
+    }
+    if (len(r.Modules()) == 0) { return out }
+    packages := entry(_PACKAGES_TITLE, _PACKAGES_URL, "", current)
+    if (nowhere or is_inside(current, _PACKAGES_URL)) { packages.Set("chapters", list(module_entries(r, ""))) }
+    for (part in r.Modules()) {
+        if (not is_inside(current, part.URL())) { continue }
+        o := entry(part.Title, part.URL(), "", "")
+        o.Set("chapters", list(chapter_entries(part, current)))
+        out.Push(o)
+    }
+    out.Push(packages)
+    return out
+}
+
+func shelves(r: *content.Reference) : json.Value {
+    out := json.Array()
+    for (part in r.Parts) {
+        o := entry(part.Title, part.URL(), part.Summary, "")
+        o.Set("chapters", list(chapter_entries(part, "")))
+        out.Push(o)
+    }
+    if (len(r.Modules()) > 0) {
+        o := entry(_PACKAGES_TITLE, _PACKAGES_URL, _PACKAGES_SUMMARY, "")
+        o.Set("chapters", list(module_entries(r, "")))
+        out.Push(o)
+    }
+    return out
+}
+
+func chapter_entries(part: content.Part, current: string) : json.Value[] {
+    out : json.Value[] = []
+    for (chapter in part.Chapters) { out.push(entry(chapter.Title, part.ChapterURL(chapter), chapter.Summary, current)) }
+    return out
+}
+
+func module_entries(r: *content.Reference, current: string) : json.Value[] {
+    out : json.Value[] = []
+    for (part in r.Modules()) { out.push(entry(part.Title, part.URL(), part.Summary, current)) }
+    return out
+}
+
+func list(entries: json.Value[]) : json.Value {
+    out := json.Array()
+    for (e in entries) { out.Push(e) }
+    return out
+}
+
+func is_inside(current: string, url: string) : bool { return current == url or str.StartsWith(current, url + "/") }
+
+func entry(name: string, url: string, summary: string, current: string) : json.Value {
+    o := json.Object()
+    o.Set("name", json.Str(name))
+    o.Set("url", json.Str(url))
+    o.Set("summary", json.Str(summary))
+    o.Set("current", json.Bool(url == current))
+    return o
+}
