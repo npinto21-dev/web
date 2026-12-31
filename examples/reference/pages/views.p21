@@ -93,7 +93,9 @@ func chapter_at(r: *content.Reference, url: string) : json.Value {
 func links(part: string) : func(string) : string {
     return func(target: string) : string {
         if (str.Contains(target, "://") or str.StartsWith(target, "#")) { return target }
-        if (str.StartsWith(target, "../")) { return "/" + str.Replace(str.Sub(target, 3, len(target)), ".md", "") }
-        return $"/%part/%1", str.Replace(target, ".md", "")
+        if (str.StartsWith(target, "../")) { return "/" + without_suffix(str.Sub(target, 3, len(target))) }
+        return $"/%part/%1", without_suffix(target)
     }
 }
+
+func without_suffix(target: string) : string { return str.Replace(str.Replace(target, "/index.md", ""), ".md", "") }

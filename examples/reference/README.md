@@ -27,4 +27,4 @@ repository. To show a new version of the guide, copy it again, or point `REFEREN
 The pages work without JavaScript; it adds the quick search (`/` or Ctrl+K), the copy buttons and the
 light and dark switch. Nothing is loaded from other sites.
 
-Tests: `sh tests/run.sh`. Needs Pinto21 1.7.
+Tests: `sh tests/run.sh`. Needs Pinto21 1.8.

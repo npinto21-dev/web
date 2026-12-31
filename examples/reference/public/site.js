@@ -104,3 +104,7 @@ document.addEventListener("keydown", (e) => {
     open();
   }
 });
+
+const side = $(".side");
+const here = side && $("[aria-current]", side);
+if (here && here.offsetTop + here.offsetHeight > side.clientHeight) side.scrollTop = here.offsetTop - side.clientHeight / 2;

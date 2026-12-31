@@ -84,13 +84,14 @@ func (w: *writer) flush() {
 func (w: *writer) table() : string {
     head := ""
     for (cell in cells(w.rows[0])) { head += $"<th scope=\"col\">%1</th>", Inline(cell, w.link) }
+    if (str.Trim(str.Replace(w.rows[0], "|", "")) != "") { head = $"<thead><tr>%head</tr></thead>" } else { head = "" }
     body := ""
     for (i := 2; i < len(w.rows); i++) {
         row := ""
         for (cell in cells(w.rows[i])) { row += $"<td>%1</td>", Inline(cell, w.link) }
         body += $"<tr>%row</tr>"
     }
-    return $"<div class=\"table\" tabindex=\"0\"><table><thead><tr>%head</tr></thead><tbody>%body</tbody></table></div>"
+    return $"<div class=\"table\" tabindex=\"0\"><table>%head<tbody>%body</tbody></table></div>"
 }
 
 func cells(row: string) : string[] {
