@@ -1,0 +1,75 @@
+package pages@1.0
+
+use p21.json
+use p21.server
+use p21.str
+use p21@npinto21-dev/web@v0
+
+const _HTML := "text/html; charset=utf-8"
+const _POLICY := "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+
+func Routes(app: *web.App, s: *Site, public: string) {
+    app.Use(headers)
+    app.Static("/public", public)
+    app.Get("/healthz", func(c: *server.Ctx) { c.Text(200, "ok\n") })
+    app.Get("/search", func(c: *server.Ctx) { s.search_page(c) })
+    app.Get("/search.json", func(c: *server.Ctx) { c.JSON(200, s.results(c.Query["q"])) })
+    app.Get("/", func(c: *server.Ctx) { s.show(c) })
+    app.Get("/*", func(c: *server.Ctx) { s.show(c) })
+}
+
+func headers(c: *server.Ctx, next: func()) {
+    c.SetHeader("Content-Security-Policy", _POLICY)
+    c.SetHeader("X-Content-Type-Options", "nosniff")
+    c.SetHeader("Referrer-Policy", "same-origin")
+    next()
+    if (str.StartsWith(c.Path, "/public/") and c.Status < 400 and c.Query["v"] != "") {
+        c.SetHeader("Cache-Control", "public, max-age=31536000, immutable")
+    } else {
+        c.SetHeader("Cache-Control", "no-cache")
+    }
+}
+
+func (s: *Site) show(c: *server.Ctx) {
+    path := c.Path
+    if (len(path) > 1 and str.EndsWith(path, "/") and s.pages.has(str.Sub(path, 0, len(path) - 1))) {
+        c.Redirect(308, str.Sub(path, 0, len(path) - 1))
+        return
+    }
+    if (not s.pages.has(path)) {
+        c.Send(404, _HTML, s.missing)
+        return
+    }
+    p := s.pages[path]
+    c.SetHeader("ETag", p.tag)
+    if (c.Header("if-none-match") == p.tag) {
+        c.Status = 304
+        return
+    }
+    c.Send(200, _HTML, p.body)
+}
+
+func (s: *Site) results(query: string) : json.Value {
+    out := json.Array()
+    for (f in s.index.Search(query)) {
+        o := json.Object()
+        o.Set("name", json.Str(f.Title))
+        o.Set("chapter", json.Str(f.Chapter))
+        o.Set("url", json.Str(f.URL))
+        o.Set("excerpt", json.Str(f.Excerpt))
+        out.Push(o)
+    }
+    return out
+}
+
+func (s: *Site) search_page(c: *server.Ctx) {
+    query := c.Query["q"]
+    found := s.results(query)
+    data := json.Object()
+    data.Set("query", json.Str(query))
+    data.Set("results", found)
+    data.Set("nothing", json.Bool(str.Trim(query) != "" and found.Len() == 0))
+    html, err := s.render(view{ path: "/search", title: "Search", template: "search", data: data })
+    if (err != null) { error(err) }
+    c.HTML(200, html)
+}

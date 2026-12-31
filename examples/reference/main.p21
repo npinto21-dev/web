@@ -1,0 +1,36 @@
+package p21
+
+use p21.os
+use p21.str
+use p21@npinto21-dev/web@v0
+use p21l.content
+use p21l.pages
+
+const _DATA := "data/reference.json"
+const _HOST := "127.0.0.1"
+const _PORT := "8080"
+
+func main() {
+    reference := content.Load(setting("REFERENCE", _DATA)) else { stop(err.message) }
+    port := str.ToInt(setting("PORT", _PORT)) else { stop("PORT: " + err.message) }
+    site := pages.Build(&reference, "views", "public") else { stop(err.message) }
+
+    app := web.New()
+    app.Use(web.Logger(func(line: string) { @line }))
+    pages.Routes(&app, &site, "public")
+    host := setting("HOST", _HOST)
+    opened := app.Listen(host, port) else { stop(err.message) }
+    @"Pinto21 reference on http://%host:%opened"
+    app.Run()
+}
+
+func setting(name: string, fallback: string) : string {
+    value := os.Getenv(name)
+    if (value == "") { return fallback }
+    return value
+}
+
+func stop(message: string) {
+    @!"reference: %message"
+    os.Exit(1)
+}

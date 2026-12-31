@@ -1,0 +1,99 @@
+package pages@1.0
+
+use p21.json
+use p21.str
+use p21l.content
+use p21l.markup
+
+func home(r: *content.Reference) : view {
+    data := json.Object()
+    data.Set("sample", json.Str(sample(r)))
+    data.Set("start", json.Str(r.Parts[0].URL()))
+    if (len(r.Parts[0].Chapters) > 0) { data.Set("start", json.Str(r.Parts[0].ChapterURL(r.Parts[0].Chapters[0]))) }
+    return view{ path: "/", title: "Pinto21 reference", template: "home", data: data,
+                 description: "The reference of the Pinto21 language: types, statements, errors and the standard library." }
+}
+
+func sample(r: *content.Reference) : string {
+    for (part in r.Parts) {
+        for (chapter in part.Chapters) {
+            if (chapter.Id != "errors") { continue }
+            parts := str.Split(chapter.Sections[0].Body, "```")
+            if (len(parts) >= 4) { return markup.Render("```" + parts[1] + "```\n\n```" + parts[3] + "```", as_written) }
+        }
+    }
+    return ""
+}
+
+func as_written(target: string) : string { return target }
+
+func part_page(part: content.Part) : view {
+    data := json.Object()
+    body := ""
+    for (s in part.Sections) { body += markup.Render(s.Body, links(part.Id)) }
+    data.Set("title", json.Str(part.Title))
+    data.Set("body", json.Str(body))
+    chapters := json.Array()
+    for (chapter in part.Chapters) { chapters.Push(entry(chapter.Title, part.ChapterURL(chapter), chapter.Summary, "")) }
+    data.Set("list", chapters)
+    return view{ path: part.URL(), title: part.Title, description: part.Summary, template: "part", data: data }
+}
+
+func chapter_page(r: *content.Reference, part: content.Part, chapter: content.Chapter, order: string[]) : view {
+    path := part.ChapterURL(chapter)
+    data := json.Object()
+    data.Set("title", json.Str(chapter.Title))
+    data.Set("summary", json.Str(chapter.Summary))
+    data.Set("part", json.Str(part.Title))
+    data.Set("part_url", json.Str(part.URL()))
+    data.Set("package", json.Str(chapter.Package))
+    data.Set("package_version", json.Str(chapter.Version))
+    sections := json.Array()
+    titles := json.Array()
+    for (s in chapter.Sections) {
+        o := json.Object()
+        id := markup.Anchor(s.Title)
+        signatures := chapter.Signatures(s)
+        o.Set("title", json.Str(s.Title))
+        o.Set("id", json.Str(id))
+        o.Set("symbol", json.Bool(len(signatures) > 0))
+        o.Set("signature", json.Str(""))
+        if (len(signatures) > 0) { o.Set("signature", json.Str(markup.Highlight(str.Join(signatures, "\n")))) }
+        o.Set("body", json.Str(markup.Render(s.Body, links(part.Id))))
+        sections.Push(o)
+        if (s.Title != "") { titles.Push(o) }
+    }
+    data.Set("sections", sections)
+    data.Set("contents", titles)
+    neighbours(r, data, path, order)
+    return view{ path: path, title: chapter.Title, description: chapter.Summary, template: "chapter", data: data }
+}
+
+func neighbours(r: *content.Reference, data: json.Value, path: string, order: string[]) {
+    before := json.Null()
+    next := json.Null()
+    for (i, url in order) {
+        if (url != path) { continue }
+        if (i > 0) { before = chapter_at(r, order[i - 1]) }
+        if (i + 1 < len(order)) { next = chapter_at(r, order[i + 1]) }
+    }
+    data.Set("before", before)
+    data.Set("next", next)
+}
+
+func chapter_at(r: *content.Reference, url: string) : json.Value {
+    for (part in r.Parts) {
+        for (chapter in part.Chapters) {
+            if (part.ChapterURL(chapter) == url) { return entry(chapter.Title, url, chapter.Summary, "") }
+        }
+    }
+    return json.Null()
+}
+
+func links(part: string) : func(string) : string {
+    return func(target: string) : string {
+        if (str.Contains(target, "://") or str.StartsWith(target, "#")) { return target }
+        if (str.StartsWith(target, "../")) { return "/" + str.Replace(str.Sub(target, 3, len(target)), ".md", "") }
+        return $"/%part/%1", str.Replace(target, ".md", "")
+    }
+}

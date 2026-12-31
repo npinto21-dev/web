@@ -23,3 +23,8 @@ microservice, with tokens and telemetry, see the package `micro`.
 - [Changelog](CHANGELOG.md)
 
 `tests/run.sh` runs the tests.
+
+## Example
+
+[`examples/reference`](examples/reference) is a complete site made with this package: the reference of the
+language, with templates, static files, search, caching and security headers.

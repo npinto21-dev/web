@@ -1,0 +1,114 @@
+package pages@1.0
+
+use p21.bytes
+use p21.crypto
+use p21.encoding
+use p21.io
+use p21.json
+use p21.str
+use p21@npinto21-dev/web@v0
+use p21l.content
+use p21l.finder
+use p21l.markup
+
+type page {
+    body: u8[]
+    tag: string
+}
+
+type Site {
+    pages: map[string]page
+    index: finder.Index
+    views: web.Templates
+    reference: content.Reference
+    assets: string
+    missing: u8[]
+}
+
+type view {
+    path: string
+    title: string
+    description: string
+    template: string
+    data: json.Value
+}
+
+func Build(r: *content.Reference, views: string, public: string) : Site {
+    s := Site{ reference: *r, index: finder.Build(r), views: web.Views(views) }
+    s.views.Layout = "base"
+    styles, err := assets_version(public)
+    if (err != null) { error(err) }
+    s.assets = styles
+    order : string[] = []
+    for (part in r.Parts) {
+        for (chapter in part.Chapters) { order.push(part.ChapterURL(chapter)) }
+    }
+    _, failed := s.add(home(r))
+    if (failed != null) { error(failed) }
+    for (part in r.Parts) {
+        _, wrong := s.add(part_page(part))
+        if (wrong != null) { error(wrong) }
+        for (chapter in part.Chapters) {
+            _, bad := s.add(chapter_page(r, part, chapter, order))
+            if (bad != null) { error(bad) }
+        }
+    }
+    missing, lost := s.render(view{ title: "Page not found", template: "missing", data: json.Object() })
+    if (lost != null) { error(lost) }
+    s.missing = missing#u8[]
+    return s
+}
+
+func (s: *Site) add(v: view) {
+    if (s.pages.has(v.path)) { error(v.path + ": two pages with the same address", "content") }
+    html, err := s.render(v)
+    if (err != null) { error(err) }
+    s.pages[v.path] = page{ body: html#u8[], tag: "\"" + digest(html#u8[]) + "\"" }
+}
+
+func (s: *Site) render(v: view) : string {
+    v.data.Set("page_title", json.Str(v.title))
+    v.data.Set("description", json.Str(v.description))
+    v.data.Set("home", json.Bool(v.path == "/"))
+    v.data.Set("version", json.Str(s.reference.Version))
+    v.data.Set("assets", json.Str(s.assets))
+    v.data.Set("parts", navigation(&s.reference, v.path))
+    if (not v.data.Has("query")) { v.data.Set("query", json.Str("")) }
+    html, err := s.views.Render(v.template, v.data)
+    if (err != null) { error(err) }
+    return html
+}
+
+func assets_version(public: string) : string {
+    parts : (u8[])[] = []
+    for (name in ["site.css", "site.js", "theme.js", "logo.svg"]) {
+        data, err := io.ReadBytes(public + "/" + name)
+        if (err != null) { error(err) }
+        parts.push(data)
+    }
+    return digest(bytes.Join(parts))
+}
+
+func digest(data: u8[]) : string { return str.Sub(encoding.Hex(crypto.SHA256(data)), 0, 16) }
+
+func navigation(r: *content.Reference, current: string) : json.Value {
+    parts := json.Array()
+    for (part in r.Parts) {
+        chapters := json.Array()
+        for (chapter in part.Chapters) { chapters.Push(entry(chapter.Title, part.ChapterURL(chapter), chapter.Summary, current)) }
+        o := entry(part.Title, part.URL(), part.Summary, current)
+        o.Set("inside", json.Bool(current == part.URL() or str.StartsWith(current, part.URL() + "/")))
+        o.Set("chapters", chapters)
+        parts.Push(o)
+    }
+    return parts
+}
+
+func entry(name: string, url: string, summary: string, current: string) : json.Value {
+    o := json.Object()
+    o.Set("name", json.Str(name))
+    o.Set("url", json.Str(url))
+    o.Set("summary", json.Str(summary))
+    o.Set("current", json.Bool(url == current))
+    return o
+}

@@ -1,0 +1,440 @@
+{
+  "schema": 1,
+  "version": "1.7",
+  "parts": [
+    {
+      "id": "language",
+      "title": "The language",
+      "order": 1,
+      "sections": [
+        {
+          "title": "",
+          "body": "Each chapter describes one part of the language. The examples are complete: copy one to a\nfile and run it with `p21c run`. The block below an example is what it writes.",
+          "symbols": []
+        }
+      ],
+      "summary": "The types, statements and rules of Pinto21.",
+      "chapters": [
+        {
+          "id": "types",
+          "title": "Types",
+          "order": 1,
+          "sections": [
+            {
+              "title": "",
+              "body": "Every variable has a type, known when the program is compiled. The type comes from the first\nvalue, or is written after the name.\n\n```p21\ncount := 10            // int, from the value\nratio : f64 = 3        // written: the literal 3 becomes a f64\nname : string          // no value: starts empty\n@\"%count %ratio [%name]\"\n```\n\n```output\n10 3 []\n```\n\n| Type | What it holds | Starts as |\n|---|---|---|\n| `bool` | `true` or `false` | `false` |\n| `i8` `i16` `i32` `i64` | integers with a sign; `int` is `i64` | `0` |\n| `u8` `u16` `u32` `u64` | integers without a sign; `byte` is `u8`, `uint` is `u64` | `0` |\n| `f64` `f32` | floating point; also written `double` and `float` | `0` |\n| `decimal` | exact decimal numbers, for money | `0` |\n| `string` | text in UTF-8 | `\"\"` |\n| `T[]` | array of `T` | `[]` |\n| `map[K]V` | values of type `V` by key | `{}` |\n| `func(A) : R` | a function | `null` |\n| `*T` | the address of a `T` | `null` |\n\nA struct starts with every field at its own starting value.",
+              "symbols": []
+            },
+            {
+              "title": "Integers",
+              "body": "A literal takes the type the context asks for, and `int` when it asks for none. It can be\nwritten in base 10, 16, 8 or 2, with `_` between digits.\n\n```p21\n@1_000_000\n@0xFF\n@0o17\n@0b1010\n```\n\n```output\n1000000\n255\n15\n10\n```\n\nA literal that does not fit is refused by the compiler.\n\n```p21\nlevel : u8 = 256\n```\n\n```error\ninteger literal 256 does not fit in u8\n```\n\nArithmetic wraps around at the size of the type, without an error. Division drops the\nfraction, and the remainder has the sign of the first number.\n\n```p21\nsmall : i8 = 127\nsmall++\n@small\n@7 / 2\n@-7 / 2\n@-7 % 2\n```\n\n```output\n-128\n3\n-3\n-1\n```\n\nDividing an integer by zero stops the program: see [Errors](errors.md#panics).",
+              "symbols": []
+            },
+            {
+              "title": "Floating point",
+              "body": "`f64` follows IEEE 754, so most decimal fractions are approximations. Compare with a margin,\nor use `decimal`. The suffix `f` makes a literal `f32`.\n\n```p21\n@0.1 + 0.2\n@0.1 + 0.2 == 0.3\nhalf := 0.5f\n@typeof(half)\n```\n\n```output\n0.30000000000000004\nfalse\nf32\n```",
+              "symbols": []
+            },
+            {
+              "title": "Decimals",
+              "body": "`decimal` keeps the digits exactly as written, up to 38 of them. The suffix `m` marks a\nliteral. A division keeps at most 18 decimal places, rounded half up.\n\n```p21\nprice := 19.99m\ntotal := price * 3\n@total\n@0.1m + 0.2m == 0.3m\n@10m / 3\n```\n\n```output\n59.97\ntrue\n3.333333333333333333\n```\n\nAn integer becomes a decimal by itself. A `f64` does not, since it may already be inexact.\n\n```p21\nrate := 1.5\nexact : decimal = rate\n```\n\n```error\nfloats are inexact: use an explicit cast, x#decimal\n```",
+              "symbols": []
+            },
+            {
+              "title": "Text",
+              "body": "A `string` never changes: every operation makes a new one. Its length and positions count\ncharacters (Unicode code points), not bytes.\n\n```p21\nword := \"Olá\"\n@len(word)\n@word[2]\n@len(word#u8[])      // bytes in UTF-8\n```\n\n```output\n3\ná\n4\n```\n\nText in double quotes stays on one line; in single quotes it may take several. Both accept\n`\\n`, `\\t`, `\\r`, `\\0`, `\\\\`, `\\\"`, `\\'`, `\\xHH` and `\\u{HEX}`.\n\nPut values inside text with `$` and `%`. `%1`, `%2`… take the expressions after the text.\n\n```p21\nname := \"Ana\"\nage := 31\nline := $\"%name is %age\"\n@line\n@$\"%1 + %2 = %3\", 2, 3, 2 + 3\n```\n\n```output\nAna is 31\n2 + 3 = 5\n```",
+              "symbols": []
+            },
+            {
+              "title": "Conversions",
+              "body": "A number changes type by itself only when no value can be lost: to a wider integer of the\nsame kind, from an unsigned integer to a wider signed one, or from an integer to `f64` or\n`decimal`.\n\n```p21\nsmall : u16 = 500\nwide : i32 = small\nreal : f64 = wide\n@real\n```\n\n```output\n500\n```\n\nEvery other conversion is written `value#type`.\n\n```p21\ncount : i64 = 300\nlevel : u8 = count\n```\n\n```error\nnarrowing needs an explicit cast: value#type\n```\n\n| Conversion | Result |\n|---|---|\n| to a smaller integer | keeps the low bits |\n| `f64` or `decimal` to an integer | drops the fraction; a `f64` out of range gives the nearest limit |\n| `bool` to an integer | `1` or `0` |\n| `string` to `u8[]` | the bytes in UTF-8 |\n| `u8[]` to `string` | the text; invalid bytes become `U+FFFD` |\n\n```p21\n@300#u8\n@3.99#int\n@(-1)#u8\n@true#int\nbytes := [80#u8, 50#u8, 49#u8]\n@bytes#string\n```\n\n```output\n44\n3\n255\n1\nP21\n```\n\nText is not converted to a number with `#`, because it may not be one. Use `str.ToInt` and\n`str.ToFloat`, which can fail.",
+              "symbols": []
+            },
+            {
+              "title": "Structs",
+              "body": "`type` declares a struct. A literal names its fields, and those left out keep their starting\nvalue.\n\n```p21\ntype Point {\n    X: int\n    Y: int\n}\n\ntype Shape {\n    Name: string\n    Origin: Point\n}\n\ns := Shape{ Name: \"square\", Origin: Point{ X: 3 } }\ns.Origin.Y = 4\n@\"%s.Name at %s.Origin.X,%s.Origin.Y\"\n```\n\n```output\nsquare at 3,4\n```\n\nStructs cannot be compared with `==` nor written whole: use their fields.",
+              "symbols": []
+            },
+            {
+              "title": "Values and copies",
+              "body": "Assigning a value, or passing it to a function, gives an independent copy. This is true of\nnumbers and also of structs, arrays and maps.\n\n```p21\nfirst := [1, 2, 3]\nsecond := first\nsecond[0] = 9\n@first\n@second\n```\n\n```output\n[1, 2, 3]\n[9, 2, 3]\n```\n\nCopying an array or a map is cheap: both share the same memory until one of them changes.\nTo let a function change a value that belongs to the caller, pass its address.\n\n```p21\ntype Counter { Total: int }\n\nfunc add(c: *Counter, n: int) { c.Total += n }\n\nc := Counter{}\nadd(&c, 5)\n@c.Total\n```\n\n```output\n5\n```",
+              "symbols": []
+            },
+            {
+              "title": "The name of a type",
+              "body": "`typeof(x)` gives the name of a type as text. For an interface, it is the type of the value\ninside.\n\n```p21\n@typeof(1.5m)\n@typeof([1, 2])\n@typeof({\"a\": 1})\n```\n\n```output\ndecimal\nint[]\nmap[string]int\n```",
+              "symbols": []
+            }
+          ],
+          "summary": "Numbers, text, decimals and structs, the value each one starts with, and how to convert between them."
+        },
+        {
+          "id": "errors",
+          "title": "Errors",
+          "order": 2,
+          "sections": [
+            {
+              "title": "",
+              "body": "A function that cannot do its work ends with `error`. Whoever called it captures the error\nas a second value, `null` when all went well.\n\n```p21\nfunc divide(a: int, b: int) : int {\n    if (b == 0) { error(\"division by zero\", \"math\") }\n    return a / b\n}\n\nv, err := divide(10, 0)\nif (err != null) { @\"failed: %err.message\" }\n\nw, none := divide(10, 2)\n@\"%w %none\"\n```\n\n```output\nfailed: division by zero\n5 null\n```\n\nThe signature does not say that a function may fail. When a call can fail and its error is\nnot captured, an error ends the program.",
+              "symbols": []
+            },
+            {
+              "title": "Raising",
+              "body": "`error(message)` ends the function at once. The second argument is the kind, a short name\nthat lets the caller tell errors apart without reading the message; without it, the kind is\n`error`. The first value the caller receives is then the starting value of its type.\n\n```p21\nfunc find(name: string) : int {\n    if (name == \"\") { error(\"the name is empty\", \"input\") }\n    error($\"no user called %name\", \"missing\")\n}\n\nfor (name in [\"\", \"ana\"]) {\n    id, err := find(name)\n    switch (err.kind) {\n        case \"input\" { @\"bad request: %err.message\" }\n        case \"missing\" { @\"not found: %err.message\" }\n        else { @\"something else: %err\" }\n    }\n}\n```\n\n```output\nbad request: the name is empty\nnot found: no user called ana\n```\n\nThe standard library uses the name of the package or of the operation: `io` for files, `net`\nfor the network, `parse` for text that is not a number, `json`, `tls` and so on.",
+              "symbols": []
+            },
+            {
+              "title": "What an error has",
+              "body": "| Field | Content |\n|---|---|\n| `kind` | the short name of the error |\n| `message` | the text for people |\n| `source` | the function that raised it |\n| `file`, `line` | where it was raised |\n\nThe type is called `Error`, and its fields can only be read. Written whole, an error shows\nits kind and message.\n\n```p21\nfunc fail() { error(\"too big\", \"range\") }\n\n_, err := fail()\n@err\n@\"%err.source, line %err.line\"\n```\n\n```output\nrange: too big\nfail, line 1\n```\n\nA function without a result still gives two values: the first one is always `_`.",
+              "symbols": []
+            },
+            {
+              "title": "Handling in place",
+              "body": "`else` after a call runs only when the call fails. Inside, `err` is the error. It is the\nshort way to give a default or to stop.\n\n```p21\nuse p21.str\n\nport := str.ToInt(\"80a\") else {\n    @\"using 8080: %err.message\"\n    port = 8080\n}\n@port\n```\n\n```output\nusing 8080: invalid integer: \"80a\"\n8080\n```",
+              "symbols": []
+            },
+            {
+              "title": "Passing it on",
+              "body": "An error does not travel up by itself: each function captures it and decides. `error(err)`\npasses the same error to the caller, with the place where it was first raised.\n\n```p21\nfunc read() : int { error(\"no signal\", \"sensor\") }\n\nfunc average() : int {\n    v, err := read()\n    if (err != null) { error(err) }\n    return v / 2\n}\n\n_, err := average()\n@\"%err.kind from %err.source\"\n```\n\n```output\nsensor from read\n```\n\nTo say more, raise a new error with the old message inside.\n\n```p21\nfunc load(path: string) { error(\"no such file\", \"io\") }\n\nfunc start() {\n    _, err := load(\"app.conf\")\n    if (err != null) { error($\"cannot start: %err.message\", err.kind) }\n}\n\n_, err := start()\n@err\n```\n\n```output\nio: cannot start: no such file\n```",
+              "symbols": []
+            },
+            {
+              "title": "Ignoring",
+              "body": "`v, _ := f()` drops the error. The value is then the starting value of its type, so do this\nonly when that is the right answer.",
+              "symbols": []
+            },
+            {
+              "title": "Cleaning up",
+              "body": "`defer` runs a call when the function ends, whether it returns or raises an error. Several\nrun from the last to the first.\n\n```p21\nfunc work(ok: bool) : string {\n    defer close()\n    if (not ok) { error(\"interrupted\") }\n    return \"finished\"\n}\n\nfunc close() { @\"closed\" }\n\nresult, err := work(false)\n@err.message\n```\n\n```output\nclosed\ninterrupted\n```",
+              "symbols": []
+            },
+            {
+              "title": "Errors nobody captures",
+              "body": "The program ends with code 2, and says where the error was raised.\n\n```p21\nfunc connect() { error(\"refused\", \"net\") }\n\nconnect()\n@\"never written\"\n```\n\n```output\npanic: uncaught error: net: refused (raised in connect at main.p21:1)\n```",
+              "symbols": []
+            },
+            {
+              "title": "Panics",
+              "body": "A panic is a mistake in the program, not something to expect: an index outside an array, an\ninteger divided by zero, an address that is `null`. It ends the program with code 2 and\ncannot be captured as an error. `panic(message)` causes one.\n\n```p21\nitems := [10, 20]\n@items[2]\n```\n\n```output\npanic: index 2 out of range [0, 2)\n```\n\nA server must not end because one request has a mistake. `async.Protect` runs a function and\ngives the message of the panic, or an empty text. What the interrupted functions held is not\nreleased, so it is not a way to control a program.\n\n```p21\nuse p21.async\n\nmessage := async.Protect(func() {\n    items := [10, 20]\n    @items[2]\n})\n@\"still here: %message\"\n```\n\n```output\nstill here: index 2 out of range [0, 2)\n```\n\n`p21.server` already does this for each request.",
+              "symbols": []
+            }
+          ],
+          "summary": "Raise an error, capture it, handle it in place or pass it on, and what happens when nobody does."
+        }
+      ]
+    },
+    {
+      "id": "stdlib",
+      "title": "Standard library",
+      "order": 2,
+      "sections": [
+        {
+          "title": "",
+          "body": "These packages are installed with the compiler. `use p21.io` makes one available under the\nlast part of its name: `io.ReadFile`.",
+          "symbols": []
+        }
+      ],
+      "summary": "The packages that come with the language.",
+      "chapters": [
+        {
+          "id": "io",
+          "title": "p21.io",
+          "order": 1,
+          "sections": [
+            {
+              "title": "",
+              "body": "```p21\nuse p21.io\n\nfolder := io.TempDir()\nio.WriteFile(folder + \"/notes.txt\", \"milk\\nbread\\n\")\nfor (line in io.ReadLines(folder + \"/notes.txt\")) { @\"- %line\" }\nio.RemoveAll(folder)\n```\n\n```output\n- milk\n- bread\n```\n\nOperations that can fail raise an [error](../language/errors.md) of kind `io`, whose message\nhas the path and the reason given by the system.\n\n```p21\nuse p21.io\n\ntext, err := io.ReadFile(\"missing.txt\")\n@err\n```\n\n```output\nio: missing.txt: No such file or directory\n```\n\nPaths are relative to the folder where the program was started. While a file is read or\nwritten, other tasks wait.",
+              "symbols": []
+            },
+            {
+              "title": "ReadFile",
+              "body": "The whole file as text. Bytes that are not UTF-8 become `U+FFFD`: use `ReadBytes` when the\nfile is not text.\n\n- `path` — the file.",
+              "symbols": [
+                "ReadFile"
+              ]
+            },
+            {
+              "title": "ReadLines",
+              "body": "The lines of a file, without the line breaks.\n\n- `path` — the file.",
+              "symbols": [
+                "ReadLines"
+              ]
+            },
+            {
+              "title": "ReadBytes",
+              "body": "The whole file as bytes.\n\n- `path` — the file.",
+              "symbols": [
+                "ReadBytes"
+              ]
+            },
+            {
+              "title": "WriteFile, AppendFile",
+              "body": "`WriteFile` creates the file, or replaces what it had. `AppendFile` adds at the end, and also\ncreates the file when it does not exist. The folder must exist.\n\n- `path` — the file.\n- `data` — the text to write.\n\n```p21\nuse p21.io\n\nfolder := io.TempDir()\nfile := folder + \"/log.txt\"\nio.WriteFile(file, \"started\\n\")\nio.AppendFile(file, \"stopped\\n\")\n@io.ReadFile(file)\\\nio.RemoveAll(folder)\n```\n\n```output\nstarted\nstopped\n```",
+              "symbols": [
+                "WriteFile",
+                "AppendFile"
+              ]
+            },
+            {
+              "title": "Exists",
+              "body": "Says if there is a file or a folder with this path.\n\n- `path` — the file or folder.",
+              "symbols": [
+                "Exists"
+              ]
+            },
+            {
+              "title": "FileInfo",
+              "body": "What the system knows about a file.\n\n- `Size` — the size in bytes.\n- `ModTime` — when it was last changed, in seconds since 1970 (UTC).\n- `IsDir` — true for a folder.",
+              "symbols": [
+                "FileInfo"
+              ]
+            },
+            {
+              "title": "Stat",
+              "body": "Reads the `FileInfo` of a file or a folder.\n\n- `path` — the file or folder.\n\n```p21\nuse p21.io\n\nfolder := io.TempDir()\nio.WriteFile(folder + \"/a.txt\", \"hello\")\ninfo := io.Stat(folder + \"/a.txt\")\n@\"%info.Size bytes, folder: %info.IsDir\"\nio.RemoveAll(folder)\n```\n\n```output\n5 bytes, folder: false\n```",
+              "symbols": [
+                "Stat"
+              ]
+            },
+            {
+              "title": "Open",
+              "body": "Opens a file to read it in parts, which suits files too large for the memory.\n\n- `path` — the file.\n\n```p21\nuse p21.io\n\nfolder := io.TempDir()\nio.WriteFile(folder + \"/a.txt\", \"one two three\")\nf := io.Open(folder + \"/a.txt\")\noffset := 0\nwhile (true) {\n    part := f.ReadAt(offset, 5)\n    if (len(part) == 0) { break }\n    @\"[%1]\", part#string\n    offset += len(part)\n}\nf.Close()\nio.RemoveAll(folder)\n```\n\n```output\n[one t]\n[wo th]\n[ree]\n```",
+              "symbols": [
+                "Open"
+              ]
+            },
+            {
+              "title": "File",
+              "body": "A file opened with `Open`.\n\n- `Fd` — the number the system gave to the open file.",
+              "symbols": [
+                "File"
+              ]
+            },
+            {
+              "title": "File.ReadAt",
+              "body": "Reads a part of the file. The result is shorter near the end, and empty after it.\n\n- `offset` — the position of the first byte.\n- `max` — how many bytes at most.",
+              "symbols": [
+                "File.ReadAt"
+              ]
+            },
+            {
+              "title": "File.Close",
+              "body": "Closes the file. A file is not closed by itself.",
+              "symbols": [
+                "File.Close"
+              ]
+            },
+            {
+              "title": "ReadDir",
+              "body": "The names in a folder, in alphabetical order, without the path.\n\n- `path` — the folder.",
+              "symbols": [
+                "ReadDir"
+              ]
+            },
+            {
+              "title": "MakeDir",
+              "body": "Creates a folder, and those above it that are missing. If it already exists, nothing happens.\n\n- `path` — the folder.",
+              "symbols": [
+                "MakeDir"
+              ]
+            },
+            {
+              "title": "TempDir",
+              "body": "Creates an empty folder that only this user can open, and gives its path. Remove it with\n`RemoveAll` when it is no longer needed.",
+              "symbols": [
+                "TempDir"
+              ]
+            },
+            {
+              "title": "Remove",
+              "body": "Removes a file, or an empty folder.\n\n- `path` — the file or folder.",
+              "symbols": [
+                "Remove"
+              ]
+            },
+            {
+              "title": "RemoveAll",
+              "body": "Removes a file, or a folder with everything inside. Links are removed, not followed. If there\nis nothing there, nothing happens.\n\n- `path` — the file or folder.",
+              "symbols": [
+                "RemoveAll"
+              ]
+            },
+            {
+              "title": "ReadLine",
+              "body": "Reads a line typed in the terminal, or sent to the program, without the line break. At the\nend of the input it gives an empty text, the same as for an empty line.",
+              "symbols": [
+                "ReadLine"
+              ]
+            }
+          ],
+          "summary": "Read and write files, list folders, and read what is typed in the terminal.",
+          "package": "p21.io",
+          "version": "1.1",
+          "symbols": [
+            {
+              "name": "FileInfo",
+              "kind": "type",
+              "signature": "type FileInfo {\n    Size: int\n    ModTime: int\n    IsDir: bool\n}",
+              "members": [
+                "Size",
+                "ModTime",
+                "IsDir"
+              ],
+              "topic": "io"
+            },
+            {
+              "name": "File",
+              "kind": "type",
+              "signature": "type File {\n    Fd: int\n}",
+              "members": [
+                "Fd"
+              ],
+              "topic": "io"
+            },
+            {
+              "name": "ReadFile",
+              "kind": "function",
+              "signature": "func ReadFile(path: string) : string",
+              "members": [
+                "path"
+              ],
+              "topic": "io"
+            },
+            {
+              "name": "WriteFile",
+              "kind": "function",
+              "signature": "func WriteFile(path: string, data: string)",
+              "members": [
+                "path",
+                "data"
+              ],
+              "topic": "io"
+            },
+            {
+              "name": "AppendFile",
+              "kind": "function",
+              "signature": "func AppendFile(path: string, data: string)",
+              "members": [
+                "path",
+                "data"
+              ],
+              "topic": "io"
+            },
+            {
+              "name": "Exists",
+              "kind": "function",
+              "signature": "func Exists(path: string) : bool",
+              "members": [
+                "path"
+              ],
+              "topic": "io"
+            },
+            {
+              "name": "Remove",
+              "kind": "function",
+              "signature": "func Remove(path: string)",
+              "members": [
+                "path"
+              ],
+              "topic": "io"
+            },
+            {
+              "name": "ReadDir",
+              "kind": "function",
+              "signature": "func ReadDir(path: string) : string[]",
+              "members": [
+                "path"
+              ],
+              "topic": "io"
+            },
+            {
+              "name": "ReadLines",
+              "kind": "function",
+              "signature": "func ReadLines(path: string) : string[]",
+              "members": [
+                "path"
+              ],
+              "topic": "io"
+            },
+            {
+              "name": "ReadLine",
+              "kind": "function",
+              "signature": "func ReadLine() : string",
+              "members": [],
+              "topic": "io"
+            },
+            {
+              "name": "Stat",
+              "kind": "function",
+              "signature": "func Stat(path: string) : FileInfo",
+              "members": [
+                "path"
+              ],
+              "topic": "io"
+            },
+            {
+              "name": "ReadBytes",
+              "kind": "function",
+              "signature": "func ReadBytes(path: string) : u8[]",
+              "members": [
+                "path"
+              ],
+              "topic": "io"
+            },
+            {
+              "name": "Open",
+              "kind": "function",
+              "signature": "func Open(path: string) : File",
+              "members": [
+                "path"
+              ],
+              "topic": "io"
+            },
+            {
+              "name": "MakeDir",
+              "kind": "function",
+              "signature": "func MakeDir(path: string)",
+              "members": [
+                "path"
+              ],
+              "topic": "io"
+            },
+            {
+              "name": "TempDir",
+              "kind": "function",
+              "signature": "func TempDir() : string",
+              "members": [],
+              "topic": "io"
+            },
+            {
+              "name": "RemoveAll",
+              "kind": "function",
+              "signature": "func RemoveAll(path: string)",
+              "members": [
+                "path"
+              ],
+              "topic": "io"
+            },
+            {
+              "name": "File.ReadAt",
+              "kind": "method",
+              "signature": "func (File) ReadAt(offset: int, max: int) : u8[]",
+              "members": [
+                "offset",
+                "max"
+              ],
+              "topic": "io"
+            },
+            {
+              "name": "File.Close",
+              "kind": "method",
+              "signature": "func (File) Close()",
+              "members": [],
+              "topic": "io"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

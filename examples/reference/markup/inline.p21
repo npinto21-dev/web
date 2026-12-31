@@ -1,0 +1,88 @@
+package markup@1.0
+
+use p21.str
+use p21@npinto21-dev/web@v0
+
+const _MARKS := {"code": "`", "strong": "**", "em": "*"}
+
+type anchor {
+    size: int
+    html: string
+}
+
+func Inline(text: string, link: func(string) : string) : string {
+    out := ""
+    rest := text
+    while (rest != "") {
+        tag := ""
+        at := len(rest)
+        for (name, mark in _MARKS) {
+            i := str.Index(rest, mark)
+            if (i >= 0 and i < at) {
+                tag = name
+                at = i
+            }
+        }
+        bracket := str.Index(rest, "[")
+        if (bracket >= 0 and bracket < at) {
+            a := anchor_at(after(rest, bracket), link)
+            if (a.size > 0) {
+                out += web.Escape(str.Sub(rest, 0, bracket)) + a.html
+                rest = after(rest, bracket + a.size)
+            } else {
+                out += web.Escape(str.Sub(rest, 0, bracket + 1))
+                rest = after(rest, bracket + 1)
+            }
+            continue
+        }
+        out += web.Escape(str.Sub(rest, 0, at))
+        if (tag == "") { break }
+        mark := _MARKS[tag]
+        rest = after(rest, at + len(mark))
+        close := str.Index(rest, mark)
+        if (close <= 0) {
+            out += mark
+            continue
+        }
+        inside := str.Sub(rest, 0, close)
+        if (tag == "code") { inside = web.Escape(inside) } else { inside = Inline(inside, link) }
+        out += $"<%tag>%inside</%tag>"
+        rest = after(rest, close + len(mark))
+    }
+    return out
+}
+
+func anchor_at(s: string, link: func(string) : string) : anchor {
+    middle := str.Index(s, "](")
+    close := str.Index(s, ")")
+    if (middle < 0 or close < middle) { return anchor{} }
+    label := Inline(str.Sub(s, 1, middle - 1), link)
+    target := web.Escape(link(str.Sub(s, middle + 2, close - middle - 2)))
+    return anchor{ size: close + 1, html: $"<a href=\"%target\">%label</a>" }
+}
+
+func after(s: string, start: int) : string { return str.Sub(s, start, len(s) - start) }
+
+func Anchor(title: string) : string {
+    out := ""
+    for (c in str.Lower(title)) {
+        if (c == " ") { out += "-" } else if (c == "-" or is_word(c)) { out += c }
+    }
+    return out
+}
+
+func Plain(text: string) : string {
+    out := ""
+    fenced := false
+    for (line in str.Split(text, "\n")) {
+        if (str.StartsWith(line, "```")) {
+            fenced = not fenced
+            continue
+        }
+        if (str.StartsWith(line, "|--")) { continue }
+        if (not fenced) { line = str.Replace(str.Replace(line, "`", ""), "|", " ") }
+        if (not fenced and str.StartsWith(line, "- ")) { line = after(line, 2) }
+        out += line + " "
+    }
+    return str.Trim(out)
+}

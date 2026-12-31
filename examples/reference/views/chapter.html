@@ -1,0 +1,20 @@
+<div class="book with-contents">
+  <nav class="side" aria-label="Chapters">{{> chapters}}</nav>
+  <main id="main" class="text">
+    <p class="crumb"><a href="{{part_url}}">{{part}}</a></p>
+    <h1>{{title}}</h1>
+    <p class="lead">{{summary}}</p>
+    {{#package}}<p class="use"><code>use {{package}}</code> <span>version {{package_version}}</span></p>{{/package}}
+    <details class="contents-small"><summary>On this page</summary><ol>{{#contents}}<li><a href="#{{id}}">{{title}}</a></li>{{/contents}}</ol></details>
+    {{#sections}}<section{{#id}} id="{{id}}"{{/id}}{{#symbol}} class="symbol"{{/symbol}}>
+      {{#title}}<h2>{{title}} <a class="here" href="#{{id}}" aria-label="Link to {{title}}">#</a></h2>{{/title}}
+      {{#signature}}<div class="signature"><pre tabindex="0"><code>{{{signature}}}</code></pre></div>{{/signature}}
+      {{{body}}}
+    </section>{{/sections}}
+    <nav class="turn" aria-label="Previous and next chapter">
+      {{#before}}<a class="before" href="{{url}}"><span>Previous</span><strong>{{name}}</strong></a>{{/before}}
+      {{#next}}<a class="next" href="{{url}}"><span>Next</span><strong>{{name}}</strong></a>{{/next}}
+    </nav>
+  </main>
+  <nav class="contents" aria-label="On this page"><h2>On this page</h2><ol>{{#contents}}<li><a href="#{{id}}">{{title}}</a></li>{{/contents}}</ol></nav>
+</div>
