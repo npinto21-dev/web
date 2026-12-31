@@ -36,7 +36,7 @@ func render(text: string, link: func(string) : string, fold: bool) : string {
             } else {
                 w.flush()
                 language = str.Trim(after(line, 3))
-                follows := language == "output" or language == "error"
+                follows := language == "sh" or language == "output" or language == "error"
                 if (w.example == _CODE and not follows) { w.close_example() }
                 if (w.fold and w.example == _NONE and language == "p21") { w.open_example("Example", _CODE) }
             }

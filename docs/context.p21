@@ -1,7 +1,0 @@
-use p21.server
-use p21.json
-use p21l.web
-
-func example(app: *web.App, api: *web.Group, views: *web.Templates, c: *server.Ctx, secret: string, data: json.Value, home: func(*server.Ctx)) {
-{{code}}
-}

@@ -26,12 +26,12 @@
       "sections": [
         {
           "title": "",
-          "body": "`web` adds to `p21.server` what a web application needs. Handlers keep receiving the\n`server.Ctx` of the standard library.\n\nAdd the import, then run `p21c mod tidy .` to download the package and pin its\nversion in `p21.lock`.\n\n```p21\nuse p21.server\nuse p21.json\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    views := web.Views(\"views\")\n    app := web.New()\n    app.Use(web.Logger(func(line: string) { @line }))\n    app.Static(\"/public\", \"public\")\n    app.Get(\"/\", func(c: *server.Ctx) {\n        data := json.Object()\n        data.Set(\"name\", json.Str(\"Brigitte\"))\n        c.HTML(200, views.Render(\"home\", data))\n    })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```",
+          "body": "`web` adds to `p21.server` what a web application needs. Handlers keep receiving the\n`server.Ctx` of the standard library.\n\nAdd the import, then run `p21c mod tidy .` to download the package and pin its\nversion in `p21.lock`.\n\n```p21\nuse p21.server\nuse p21.json\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    views := web.Views(\"views\")\n    app := web.New()\n    app.Use(web.Logger(func(line: string) { @line }))\n    app.Static(\"/public\", \"public\")\n    app.Get(\"/\", func(c: *server.Ctx) {\n        data := json.Object()\n        data.Set(\"name\", json.Str(\"Brigitte\"))\n        c.HTML(200, views.Render(\"home\", data))\n    })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\nmkdir views public\nprintf '<h1>Hello, {{name}}</h1>' > views/home.html\necho 'h1 { color: brown }' > public/site.css\np21c run main.p21 &\ncurl -s -w '\\n' localhost:8080/\ncurl -s localhost:8080/public/site.css\n```\n\n```output\n<h1>Hello, Brigitte</h1>\nh1 { color: brown }\n```\n\nThe examples of this documentation are complete. To try one, save it as `main.p21` in an empty folder and run\n`p21c mod tidy .` once. Then use the commands below it, or `p21c run main.p21` when there are none. A line that ends in `&` leaves the program running: wait for it to start before the next line, and\nstop it with `kill %1`.",
           "symbols": []
         },
         {
           "title": "Validating a form or a JSON body",
-          "body": "`p21.validate`, in the standard library, checks a request against the annotations of a type.\n\n```p21\nuse p21.server\nuse p21.validate\n\ntype SignUp { Name: string @require @max(40), Email: string @require @email }\n\nfunc sign_up(c: *server.Ctx) {\n    b := validate.Bind(c, metaof(SignUp))\n    if (not b.Ok()) {\n        c.JSON(422, b.Problem())\n        return\n    }\n    user := fromObject(SignUp, b.Value)\n    c.Text(201, user.Name)\n}\n```",
+          "body": "`p21.validate`, in the standard library, checks a request against the annotations of a type.\n\n```p21\nuse p21.server\nuse p21.validate\nuse p21@npinto21-dev/web@v0\n\ntype SignUp { Name: string @require @max(40), Email: string @require @email }\n\nfunc sign_up(c: *server.Ctx) {\n    b := validate.Bind(c, metaof(SignUp))\n    if (not b.Ok()) {\n        c.JSON(422, b.Problem())\n        return\n    }\n    user := fromObject(SignUp, b.Value)\n    c.Text(201, user.Name)\n}\n\nfunc main() {\n    app := web.New()\n    app.Post(\"/users\", sign_up)\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\np21c run main.p21 &\ncurl -s -w ' %{http_code}\\n' localhost:8080/users -d 'Name=Brigitte&Email=brigitte@example.com'\ncurl -s -w ' %{http_code}\\n' localhost:8080/users -d 'Name=Nuno&Email=nuno'\n```\n\n```output\nBrigitte 201\n{\"errors\":{\"Email\":\"Email must be an email address\"}} 422\n```",
           "symbols": []
         }
       ]
@@ -43,21 +43,21 @@
       "sections": [
         {
           "title": "New",
-          "body": "Creates an application.",
+          "body": "Creates an application.\n\n### Example: The smallest application\n\nOne route, and the server.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    app := web.New()\n    app.Get(\"/\", func(c: *server.Ctx) { c.Text(200, \"hello\") })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\np21c run main.p21 &\ncurl -s -w '\\n' localhost:8080/\n```\n\n```output\nhello\n```",
           "symbols": [
             "New"
           ]
         },
         {
           "title": "App",
-          "body": "An application.\n\n- `Srv` — the `server.Server` underneath, for its settings: `Workers`, `MaxBody`, `HTTP2`, `Log` and others.",
+          "body": "An application.\n\n- `Srv` — the `server.Server` underneath, for its settings: `Workers`, `MaxBody`, `HTTP2`, `Log` and others.\n\n### Example: Limiting the size of what is sent\n\nThe settings of the server are in `Srv`. Above the limit, the answer is 413.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    app := web.New()\n    app.Srv.MaxBody = 10\n    app.Post(\"/\", func(c: *server.Ctx) { c.Text(200, \"accepted\") })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\np21c run main.p21 &\ncurl -s -w ' %{http_code}\\n' -d 'short' localhost:8080/\ncurl -s -o /dev/null -w '%{http_code}\\n' -d 'much longer than ten' localhost:8080/\n```\n\n```output\naccepted 200\n413\n```",
           "symbols": [
             "App"
           ]
         },
         {
           "title": "App.Get, App.Post, App.Put, App.Patch, App.Delete",
-          "body": "Register a route.\n\n- `p` — the path. `:name` matches one segment, read with `c.Param(\"name\")`.\n- `h` — the handler.\n\n```p21\napp.Get(\"/items/:id\", func(c: *server.Ctx) { c.Text(200, c.Param(\"id\")) })\n```",
+          "body": "Register a route.\n\n- `p` — the path. `:name` matches one segment, read with `c.Param(\"name\")`.\n- `h` — the handler.\n\n### Example: A list of names\n\nThe list is kept in memory. A path that does not exist gives 404, and a method that is not there 405.\n\n```p21\nuse p21.str\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nnames := [\"Nuno\"]\n\nfunc main() {\n    app := web.New()\n    app.Get(\"/names\", func(c: *server.Ctx) { c.Text(200, str.Join(names, \", \")) })\n    app.Post(\"/names\", func(c: *server.Ctx) {\n        names.push(c.Form(\"name\"))\n        c.Text(201, $\"number %1\", len(names) - 1)\n    })\n    app.Put(\"/names/:n\", func(c: *server.Ctx) {\n        n, err := str.ToInt(c.Param(\"n\"))\n        if (err != null or n < 0 or n >= len(names)) {\n            c.Text(404, \"no such name\")\n            return\n        }\n        names[n] = c.Form(\"name\")\n        c.Text(200, \"changed\")\n    })\n    app.Patch(\"/names\", func(c: *server.Ctx) {\n        for (i, name in names) { names[i] = str.Upper(name) }\n        c.Text(200, \"in capitals\")\n    })\n    app.Delete(\"/names\", func(c: *server.Ctx) {\n        names = []\n        c.Text(200, \"empty\")\n    })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\np21c run main.p21 &\ncall() { curl -s -w ' %{http_code}\\n' \"$@\"; }\ncall localhost:8080/names\ncall localhost:8080/names -d 'name=Paulo'\ncall -X PUT localhost:8080/names/0 -d 'name=Brigitte'\ncall -X PUT localhost:8080/names/9 -d 'name=Manuel'\ncall -X PATCH localhost:8080/names\ncall localhost:8080/names\ncall -X DELETE localhost:8080/names\n```\n\n```output\nNuno 200\nnumber 1 201\nchanged 200\nno such name 404\nin capitals 200\nBRIGITTE, PAULO 200\nempty 200\n```",
           "symbols": [
             "App.Get",
             "App.Post",
@@ -68,21 +68,21 @@
         },
         {
           "title": "App.Use",
-          "body": "Adds a middleware to every request, also those without a route. They run in the order they were added.\n\n- `mw` — receives the request and the function that continues. Without calling it, the request ends there.\n\n```p21\napp.Use(func(c: *server.Ctx, next: func()) {\n    c.SetHeader(\"X-Frame-Options\", \"DENY\")\n    next()\n})\n```",
+          "body": "Adds a middleware to every request, also those without a route. They run in the order they were added.\n\n- `mw` — receives the request and the function that continues. Without calling it, the request ends there.\n\n### Example: A header in every answer\n\nIt also applies to pages that do not exist.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    app := web.New()\n    app.Use(func(c: *server.Ctx, next: func()) {\n        c.SetHeader(\"X-Frame-Options\", \"DENY\")\n        next()\n    })\n    app.Get(\"/\", func(c: *server.Ctx) { c.Text(200, \"hello\") })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\np21c run main.p21 &\nfor path in / /nothing; do\n    curl -s -i localhost:8080$path | tr -d '\\r' | grep -iE '^(HTTP|x-frame)'\ndone\n```\n\n```output\nHTTP/1.1 200 OK\nx-frame-options: DENY\nHTTP/1.1 404 Not Found\nx-frame-options: DENY\n```",
           "symbols": [
             "App.Use"
           ]
         },
         {
           "title": "App.Static",
-          "body": "Serves the files of a folder.\n\n- `prefix` — the start of the path, such as `/public`.\n- `dir` — the folder. Nothing outside it is served.",
+          "body": "Serves the files of a folder.\n\n- `prefix` — the start of the path, such as `/public`.\n- `dir` — the folder. Nothing outside it is served.\n\n### Example: Serving a style sheet\n\nOnly what is inside the folder is served.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    app := web.New()\n    app.Static(\"/public\", \"public\")\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\nmkdir public\necho 'body { color: brown }' > public/site.css\np21c run main.p21 &\ncurl -s localhost:8080/public/site.css\ncurl -s -o /dev/null -w '%{http_code}\\n' --path-as-is localhost:8080/public/../main.p21\n```\n\n```output\nbody { color: brown }\n404\n```",
           "symbols": [
             "App.Static"
           ]
         },
         {
           "title": "App.Group, Group.Group",
-          "body": "Create a group of routes. A group inside another inherits its prefix and its middleware.\n\n- `prefix` — the start of the path of every route in the group.\n\n```p21\nadmin := app.Group(\"/admin\")\nadmin.Use(web.Session(secret, \"/login\"))\nadmin.Get(\"/users\", home)\n```",
+          "body": "Create a group of routes. A group inside another inherits its prefix and its middleware.\n\n- `prefix` — the start of the path of every route in the group.\n\n### Example: An API with versions\n\nThe inner group joins its prefix to the one outside.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    app := web.New()\n    api := app.Group(\"/api\")\n    v1 := api.Group(\"/v1\")\n    v1.Get(\"/price\", func(c: *server.Ctx) { c.Text(200, \"3\") })\n    v2 := api.Group(\"/v2\")\n    v2.Get(\"/price\", func(c: *server.Ctx) { c.Text(200, \"3.00 EUR\") })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\np21c run main.p21 &\ncurl -s -w '\\n' localhost:8080/api/v1/price\ncurl -s -w '\\n' localhost:8080/api/v2/price\n```\n\n```output\n3\n3.00 EUR\n```",
           "symbols": [
             "App.Group",
             "Group.Group"
@@ -90,21 +90,21 @@
         },
         {
           "title": "Group",
-          "body": "Routes with a common prefix and middleware.",
+          "body": "Routes with a common prefix and middleware.\n\n### Example: Giving a group to a function\n\nEach part of the application registers its own routes.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nfunc order_routes(g: *web.Group) {\n    g.Get(\"/:id\", func(c: *server.Ctx) { c.Text(200, \"order \" + c.Param(\"id\")) })\n}\n\nfunc main() {\n    app := web.New()\n    orders := app.Group(\"/orders\")\n    order_routes(&orders)\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\np21c run main.p21 &\ncurl -s -w '\\n' localhost:8080/orders/7\n```\n\n```output\norder 7\n```",
           "symbols": [
             "Group"
           ]
         },
         {
           "title": "Group.Use",
-          "body": "Adds a middleware to the group. It applies to the routes registered afterwards, so add\nit first; those of the application run before.\n\n- `mw` — receives the request and the function that continues.",
+          "body": "Adds a middleware to the group. It applies to the routes registered afterwards, so add\nit first; those of the application run before.\n\n- `mw` — receives the request and the function that continues.\n\n### Example: A key for one part of the site\n\nThe page outside the group stays open.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    app := web.New()\n    app.Get(\"/\", func(c: *server.Ctx) { c.Text(200, \"open\") })\n    admin := app.Group(\"/admin\")\n    admin.Use(func(c: *server.Ctx, next: func()) {\n        if (c.Header(\"x-key\") == \"42\") { next() } else { c.Text(401, \"a key is needed\") }\n    })\n    admin.Get(\"/users\", func(c: *server.Ctx) { c.Text(200, \"Brigitte, Nuno\") })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\np21c run main.p21 &\ncurl -s -w ' %{http_code}\\n' localhost:8080/\ncurl -s -w ' %{http_code}\\n' localhost:8080/admin/users\ncurl -s -w ' %{http_code}\\n' -H 'x-key: 42' localhost:8080/admin/users\n```\n\n```output\nopen 200\na key is needed 401\nBrigitte, Nuno 200\n```",
           "symbols": [
             "Group.Use"
           ]
         },
         {
           "title": "Group.Get, Group.Post, Group.Put, Group.Patch, Group.Delete",
-          "body": "Register a route in the group.\n\n- `p` — the path after the prefix; empty for the prefix itself.\n- `h` — the handler.",
+          "body": "Register a route in the group.\n\n- `p` — the path after the prefix; empty for the prefix itself.\n- `h` — the handler.\n\n### Example: The same path, two methods\n\nAn empty path is the prefix itself.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nproducts := 0\n\nfunc main() {\n    app := web.New()\n    cart := app.Group(\"/cart\")\n    cart.Get(\"\", func(c: *server.Ctx) { c.Text(200, $\"%products products\") })\n    cart.Post(\"\", func(c: *server.Ctx) {\n        products++\n        c.Text(201, \"added\")\n    })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\np21c run main.p21 &\ncurl -s -w ' %{http_code}\\n' localhost:8080/cart\ncurl -s -w ' %{http_code}\\n' -X POST localhost:8080/cart\ncurl -s -w ' %{http_code}\\n' localhost:8080/cart\n```\n\n```output\n0 products 200\nadded 201\n1 products 200\n```",
           "symbols": [
             "Group.Get",
             "Group.Post",
@@ -115,28 +115,28 @@
         },
         {
           "title": "App.Listen",
-          "body": "Opens the port and returns its number.\n\n- `host` — the address: `127.0.0.1` for this machine only, `0.0.0.0` for every network.\n- `port` — the port; 0 chooses a free one.",
+          "body": "Opens the port and returns its number.\n\n- `host` — the address: `127.0.0.1` for this machine only, `0.0.0.0` for every network.\n- `port` — the port; 0 chooses a free one.\n\n### Example: A program that asks itself\n\nWith the port 0, tests can run at the same time without fighting for one.\n\n```p21\nuse p21.http\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    app := web.New()\n    app.Get(\"/\", func(c: *server.Ctx) { c.Text(200, \"hello\") })\n    port := app.Listen(\"127.0.0.1\", 0)\n    running := spawn(func() { app.Run() })\n    @http.Get($\"http://127.0.0.1:%port/\").Body#string\n    app.Stop()\n    await(running)\n}\n```\n\n```output\nhello\n```",
           "symbols": [
             "App.Listen"
           ]
         },
         {
           "title": "App.ListenTLS",
-          "body": "The same, with HTTPS.\n\n- `host` — the address.\n- `port` — the port.\n- `cert` — file with the certificate, in PEM.\n- `key` — file with the private key, in PEM.",
+          "body": "The same, with HTTPS.\n\n- `host` — the address.\n- `port` — the port.\n- `cert` — file with the certificate, in PEM.\n- `key` — file with the private key, in PEM.\n\n### Example: HTTPS on your own computer\n\nThe certificate is made here and nobody trusts it, so `curl` needs `--cacert`.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    app := web.New()\n    app.Get(\"/\", func(c: *server.Ctx) { c.Text(200, \"encrypted\") })\n    app.ListenTLS(\"127.0.0.1\", 8080, \"cert.pem\", \"key.pem\")\n    app.Run()\n}\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run main.p21 &\ncurl -s -w '\\n' --cacert cert.pem https://localhost:8080/\n```\n\n```output\nencrypted\n```",
           "symbols": [
             "App.ListenTLS"
           ]
         },
         {
           "title": "App.Run",
-          "body": "Serves until `Stop`, SIGTERM or SIGINT, and ends the requests in progress.",
+          "body": "Serves until `Stop`, SIGTERM or SIGINT, and ends the requests in progress.\n\n### Example: Doing something at the end\n\n`Run` returns after SIGTERM, when the requests in progress have ended.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    app := web.New()\n    app.Get(\"/\", func(c: *server.Ctx) { c.Text(200, \"hello\") })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n    @\"goodbye\"\n}\n```\n\n```sh\np21c run main.p21 > app.log &\nAPP=$!\ncurl -s -w '\\n' localhost:8080/\nkill -TERM $APP\nsleep 1\ncat app.log\n```\n\n```output\nhello\ngoodbye\n```",
           "symbols": [
             "App.Run"
           ]
         },
         {
           "title": "App.Stop",
-          "body": "Stops the server.",
+          "body": "Stops the server.\n\n### Example: Closing at the request of a visitor\n\nThe answer still arrives. Then `Run` ends, and the program too.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    app := web.New()\n    app.Post(\"/stop\", func(c: *server.Ctx) {\n        c.Text(200, \"closing\")\n        app.Stop()\n    })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n    @\"closed\"\n}\n```\n\n```sh\np21c run main.p21 > app.log &\ncurl -s -w '\\n' -X POST localhost:8080/stop\nsleep 1\ncat app.log\n```\n\n```output\nclosing\nclosed\n```",
           "symbols": [
             "App.Stop"
           ]
@@ -150,42 +150,42 @@
       "sections": [
         {
           "title": "Logger",
-          "body": "A middleware that writes one line per request, such as `GET /items 200 3ms`.\n\n- `log` — receives the line.",
+          "body": "A middleware that writes one line per request, such as `GET /items 200 3ms`.\n\n- `log` — receives the line.\n\n### Example: The requests in the terminal\n\nGive it any function that receives text. Here, `@` writes it.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    app := web.New()\n    app.Use(web.Logger(func(line: string) { @line }))\n    app.Get(\"/items\", func(c: *server.Ctx) { c.Text(200, \"pen, ink\") })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\np21c run main.p21 > app.log &\ncurl -s -o /dev/null localhost:8080/items\ncurl -s -o /dev/null localhost:8080/nothing\ngrep GET app.log\n```\n\n```output\nGET /items 200 0ms\nGET /nothing 404 0ms\n```",
           "symbols": [
             "Logger"
           ]
         },
         {
           "title": "CORS",
-          "body": "A middleware that lets pages of another origin call the application, and answers the\npreflight requests.\n\n- `origin` — the origin, such as `https://app.example.com`, or `*` for any.\n\n```p21\napp.Use(web.CORS(\"https://app.example.com\"))\n```",
+          "body": "A middleware that lets pages of another origin call the application, and answers the\npreflight requests.\n\n- `origin` — the origin, such as `https://app.example.com`, or `*` for any.\n\n### Example: Seeing what the browser asks first\n\nBefore some requests, the browser sends an `OPTIONS` to ask for permission.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    app := web.New()\n    app.Use(web.CORS(\"https://app.example.com\"))\n    app.Get(\"/\", func(c: *server.Ctx) { c.Text(200, \"hello\") })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\np21c run main.p21 &\ncurl -s -i -X OPTIONS -H 'origin: https://app.example.com' localhost:8080/ | tr -d '\\r' | grep -i '^access-control-allow-origin'\n```\n\n```output\naccess-control-allow-origin: https://app.example.com\n```",
           "symbols": [
             "CORS"
           ]
         },
         {
           "title": "Login",
-          "body": "Starts a session: a signed token in the cookie `p21s`, out of reach of the scripts of\nthe page, and only over HTTPS when the request came that way. Check the password before.\n\n- `c` — the request.\n- `secret` — signs the token. Use at least 32 random bytes, outside the code.\n- `user` — the identifier of the user.\n- `hours` — how long the session lasts.\n\n```p21\nif (c.Form(\"password\") == \"\") {\n    c.Text(403, \"wrong password\")\n    return\n}\nweb.Login(c, secret, c.Form(\"user\"), 8)\nc.Redirect(303, \"/\")\n```",
+          "body": "Starts a session: a signed token in the cookie `p21s`, out of reach of the scripts of\nthe page, and only over HTTPS when the request came that way. Check the password before.\n\n- `c` — the request.\n- `secret` — signs the token. Use at least 32 random bytes, outside the code.\n- `user` — the identifier of the user.\n- `hours` — how long the session lasts.\n\n### Example: Entering with a password\n\n`curl` keeps the cookie in a file, as a browser would. In a real application the password is compared with a hash, and the secret comes from outside the code.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nconst SECRET := \"at least 32 random characters, please\"\n\nfunc main() {\n    app := web.New()\n    app.Post(\"/login\", func(c: *server.Ctx) {\n        if (c.Form(\"password\") != \"tea\") {\n            c.Text(403, \"wrong password\")\n            return\n        }\n        web.Login(c, SECRET, c.Form(\"user\"), 8)\n        c.Redirect(303, \"/\")\n    })\n    app.Get(\"/\", func(c: *server.Ctx) { c.Text(200, \"[\" + web.User(c, SECRET) + \"]\") })\n\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\np21c run main.p21 &\ncurl -s -w ' %{http_code}\\n' -d 'user=brigitte&password=milk' localhost:8080/login\ncurl -s -w '%{http_code}\\n' -c cookies.txt -d 'user=brigitte&password=tea' localhost:8080/login\ncurl -s -w '\\n' -b cookies.txt localhost:8080/\n```\n\n```output\nwrong password 403\n303\n[brigitte]\n```",
           "symbols": [
             "Login"
           ]
         },
         {
           "title": "Logout",
-          "body": "Removes the cookie. The server keeps no sessions, so a copied token remains valid until\nit expires; changing the secret ends all of them.\n\n- `c` — the request.",
+          "body": "Removes the cookie. The server keeps no sessions, so a copied token remains valid until\nit expires; changing the secret ends all of them.\n\n- `c` — the request.\n\n### Example: Leaving\n\nAfter `/logout`, the browser no longer has the cookie.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nconst SECRET := \"at least 32 random characters, please\"\n\nfunc main() {\n    app := web.New()\n    app.Post(\"/login\", func(c: *server.Ctx) { web.Login(c, SECRET, \"nuno\", 8) })\n    app.Post(\"/logout\", func(c: *server.Ctx) { web.Logout(c) })\n    app.Get(\"/\", func(c: *server.Ctx) { c.Text(200, \"[\" + web.User(c, SECRET) + \"]\") })\n\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\np21c run main.p21 &\ncurl -s -c cookies.txt -X POST localhost:8080/login\ncurl -s -w '\\n' -b cookies.txt localhost:8080/\ncurl -s -b cookies.txt -c cookies.txt -X POST localhost:8080/logout\ncurl -s -w '\\n' -b cookies.txt localhost:8080/\n```\n\n```output\n[nuno]\n[]\n```",
           "symbols": [
             "Logout"
           ]
         },
         {
           "title": "User",
-          "body": "The user of the session, or an empty text without a valid one.\n\n- `c` — the request.\n- `secret` — the same as in `Login`.",
+          "body": "The user of the session, or an empty text without a valid one.\n\n- `c` — the request.\n- `secret` — the same as in `Login`.\n\n### Example: A greeting for who is known\n\nA cookie written by hand is not accepted: the signature is wrong.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nconst SECRET := \"at least 32 random characters, please\"\n\nfunc main() {\n    app := web.New()\n    app.Post(\"/login\", func(c: *server.Ctx) { web.Login(c, SECRET, \"guilherme\", 8) })\n    app.Get(\"/\", func(c: *server.Ctx) {\n        user := web.User(c, SECRET)\n        if (user == \"\") { user = \"stranger\" }\n        c.Text(200, \"hello, \" + user)\n    })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\np21c run main.p21 &\ncurl -s -w '\\n' localhost:8080/\ncurl -s -w '\\n' -H 'cookie: p21s=guilherme' localhost:8080/\ncurl -s -c cookies.txt -X POST localhost:8080/login\ncurl -s -w '\\n' -b cookies.txt localhost:8080/\n```\n\n```output\nhello, stranger\nhello, stranger\nhello, guilherme\n```",
           "symbols": [
             "User"
           ]
         },
         {
           "title": "Session",
-          "body": "A middleware that requires a session. The user is in `c.Values[\"user\"]`.\n\n- `secret` — the same as in `Login`.\n- `login` — where to send who has no session. Requests that accept JSON receive a 401, as do all when it is empty.\n\nThe cookie is `SameSite=Lax`, which stops forms of other sites in current browsers.\nThere is no separate CSRF token.",
+          "body": "A middleware that requires a session. The user is in `c.Values[\"user\"]`.\n\n- `secret` — the same as in `Login`.\n- `login` — where to send who has no session. Requests that accept JSON receive a 401, as do all when it is empty.\n\nThe cookie is `SameSite=Lax`, which stops forms of other sites in current browsers.\nThere is no separate CSRF token.\n\n### Example: Pages only for who has entered\n\nA browser is sent to `/login`. A program that asks for JSON receives 401.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nconst SECRET := \"at least 32 random characters, please\"\n\nfunc main() {\n    app := web.New()\n    app.Post(\"/login\", func(c: *server.Ctx) { web.Login(c, SECRET, \"brigitte\", 8) })\n    private := app.Group(\"/account\")\n    private.Use(web.Session(SECRET, \"/login\"))\n    private.Get(\"\", func(c: *server.Ctx) { c.Text(200, \"the account of \" + c.Values[\"user\"]) })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\np21c run main.p21 &\ncurl -s -o /dev/null -w '%{http_code} %{redirect_url}\\n' localhost:8080/account\ncurl -s -o /dev/null -w '%{http_code}\\n' -H 'accept: application/json' localhost:8080/account\ncurl -s -c cookies.txt -X POST localhost:8080/login\ncurl -s -w '\\n' -b cookies.txt localhost:8080/account\n```\n\n```output\n303 http://localhost:8080/login\n401\nthe account of brigitte\n```",
           "symbols": [
             "Session"
           ]
@@ -204,56 +204,56 @@
         },
         {
           "title": "Views",
-          "body": "The templates of a folder. The template `home` is the file `home.html`.\n\n- `dir` — the folder.",
+          "body": "The templates of a folder. The template `home` is the file `home.html`.\n\n- `dir` — the folder.\n\n### Example: A folder with one page\n\nThe file is `views/home.html`.\n\n```p21\nuse p21.json\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    views := web.Views(\"views\")\n    data := json.Object()\n    data.Set(\"name\", json.Str(\"Brigitte\"))\n    @views.Render(\"home\", data)\n}\n```\n\n```sh\nmkdir views\nprintf '<h1>Hello, {{name}}</h1>' > views/home.html\np21c run main.p21\n```\n\n```output\n<h1>Hello, Brigitte</h1>\n```",
           "symbols": [
             "Views"
           ]
         },
         {
           "title": "Templates",
-          "body": "A folder of templates, each read once.\n\n- `Reload` — reads the files again at every render, for development.\n- `Layout` — a template around every page, which appears in its `{{{content}}}`. Empty for none.\n\n```p21\nviews.Layout = \"base\"\nc.HTML(200, views.Render(\"home\", data))\n```",
+          "body": "A folder of templates, each read once.\n\n- `Reload` — reads the files again at every render, for development.\n- `Layout` — a template around every page, which appears in its `{{{content}}}`. Empty for none.\n\n### Example: The same frame around every page\n\nThe page goes in the place of `{{{content}}}`. Set `Reload` while you write the templates, to see the changes without a restart.\n\n```p21\nuse p21.json\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    views := web.Views(\"views\")\n    views.Layout = \"base\"\n    views.Reload = true\n    data := json.Object()\n    data.Set(\"title\", json.Str(\"Shop\"))\n    @views.Render(\"home\", data)\n    @views.Render(\"about\", data)\n}\n```\n\n```sh\nmkdir views\nprintf '<title>{{title}}</title>{{{content}}}' > views/base.html\nprintf '<p>pen, ink</p>' > views/home.html\nprintf '<p>since 1921</p>' > views/about.html\np21c run main.p21\n```\n\n```output\n<title>Shop</title><p>pen, ink</p>\n<title>Shop</title><p>since 1921</p>\n```",
           "symbols": [
             "Templates"
           ]
         },
         {
           "title": "Templates.Render",
-          "body": "The page as text, inside the layout. Errors have the kind `template`.\n\n- `name` — the template.\n- `data` — the data, also available in the layout.",
+          "body": "The page as text, inside the layout. Errors have the kind `template`.\n\n- `name` — the template.\n- `data` — the data, also available in the layout.\n\n### Example: A page with a list\n\n`{{^items}}` is what appears when the list is empty.\n\n```p21\nuse p21.json\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    app := web.New()\n    views := web.Views(\"views\")\n    app.Get(\"/\", func(c: *server.Ctx) {\n        items := json.Array()\n        for (name in c.Query) { items.Push(json.Str(name)) }\n        data := json.Object()\n        data.Set(\"items\", items)\n        c.HTML(200, views.Render(\"list\", data))\n    })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\nmkdir views\nprintf '<ul>{{#items}}<li>{{.}}</li>{{/items}}</ul>{{^items}}nothing yet{{/items}}' > views/list.html\np21c run main.p21 &\ncurl -s -w '\\n' 'localhost:8080/?pen=1&ink=1'\ncurl -s -w '\\n' localhost:8080/\n```\n\n```output\n<ul><li>pen</li><li>ink</li></ul>\n<ul></ul>nothing yet\n```",
           "symbols": [
             "Templates.Render"
           ]
         },
         {
           "title": "Templates.Fragment",
-          "body": "The same without the layout, for parts of a page or e-mails.\n\n- `name` — the template.\n- `data` — the data.",
+          "body": "The same without the layout, for parts of a page or e-mails.\n\n- `name` — the template.\n- `data` — the data.\n\n### Example: The text of an email\n\nThe layout has the menu of the site, which does not belong in an email.\n\n```p21\nuse p21.json\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    views := web.Views(\"views\")\n    views.Layout = \"base\"\n    data := json.Object()\n    data.Set(\"order\", json.Int(7))\n    @views.Render(\"sent\", data)\n    @views.Fragment(\"sent\", data)\n}\n```\n\n```sh\nmkdir views\nprintf '<nav>menu</nav>{{{content}}}' > views/base.html\nprintf 'Order {{order}} is on its way.' > views/sent.html\np21c run main.p21\n```\n\n```output\n<nav>menu</nav>Order 7 is on its way.\nOrder 7 is on its way.\n```",
           "symbols": [
             "Templates.Fragment"
           ]
         },
         {
           "title": "Compile",
-          "body": "Reads a template from text instead of a file.\n\n- `text` — the template.\n\n```p21\ngreeting := web.Compile(\"Hello, {{name}}\")\n@views.RenderNodes(greeting, data)\n```",
+          "body": "Reads a template from text instead of a file.\n\n- `text` — the template.\n\n### Example: A template inside the program\n\nRead it once, and use it many times.\n\n```p21\nuse p21.json\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    views := web.Views(\"views\")\n    greeting := web.Compile(\"Hello, {{name}}!\")\n    for (name in [\"Brigitte\", \"Nuno\", \"<b>Paulo</b>\"]) {\n        data := json.Object()\n        data.Set(\"name\", json.Str(name))\n        @views.RenderNodes(greeting, data)\n    }\n}\n```\n\n```output\nHello, Brigitte!\nHello, Nuno!\nHello, &lt;b&gt;Paulo&lt;/b&gt;!\n```",
           "symbols": [
             "Compile"
           ]
         },
         {
           "title": "Node",
-          "body": "A piece of a compiled template.",
+          "body": "A piece of a compiled template.\n\n### Example: Keeping several templates in a map\n\n`Compile` gives the pieces of the template.\n\n```p21\nuse p21.json\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    views := web.Views(\"views\")\n    texts : map[string]web.Node[] = {\"pt\": web.Compile(\"Olá, {{name}}\"), \"en\": web.Compile(\"Hello, {{name}}\")}\n    data := json.Object()\n    data.Set(\"name\", json.Str(\"Vicente\"))\n    @views.RenderNodes(texts[\"pt\"], data)\n    @views.RenderNodes(texts[\"en\"], data)\n}\n```\n\n```output\nOlá, Vicente\nHello, Vicente\n```",
           "symbols": [
             "Node"
           ]
         },
         {
           "title": "Templates.RenderNodes",
-          "body": "Renders a template from `Compile`. The folder provides those named in `{{> }}`.\n\n- `nodes` — the compiled template.\n- `data` — the data.",
+          "body": "Renders a template from `Compile`. The folder provides those named in `{{> }}`.\n\n- `nodes` — the compiled template.\n- `data` — the data.\n\n### Example: Using a file inside a text\n\n`{{> sign}}` is read from the folder.\n\n```p21\nuse p21.json\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    views := web.Views(\"views\")\n    @views.RenderNodes(web.Compile(\"See you soon.\\n{{> sign}}\"), json.Object())\n}\n```\n\n```sh\nmkdir views\nprintf 'The shop' > views/sign.html\np21c run main.p21\n```\n\n```output\nSee you soon.\nThe shop\n```",
           "symbols": [
             "Templates.RenderNodes"
           ]
         },
         {
           "title": "Escape",
-          "body": "Escapes the characters with a meaning in HTML.\n\n- `s` — the text.",
+          "body": "Escapes the characters with a meaning in HTML.\n\n- `s` — the text.\n\n### Example: Showing what a visitor wrote\n\nTemplates do this by themselves. Use it only when you build HTML without one.\n\n```p21\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    comment := \"<script>alert(1)</script>\"\n    @(\"<p>\" + web.Escape(comment) + \"</p>\")\n}\n```\n\n```output\n<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>\n```",
           "symbols": [
             "Escape"
           ]

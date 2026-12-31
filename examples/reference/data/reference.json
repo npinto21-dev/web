@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "1.9",
+  "version": "1.10",
   "parts": [
     {
       "id": "language",
@@ -496,7 +496,7 @@
       "sections": [
         {
           "title": "",
-          "body": "These packages are installed with the compiler. `use p21.io` makes one available under the\nlast part of its name: `io.ReadFile`.",
+          "body": "These packages are installed with the compiler. `use p21.io` makes one available under the\nlast part of its name: `io.ReadFile`.\n\nThe examples of this guide are complete. To try one, save it as `main.p21` in an empty folder and run the\ncommands below it, or `p21c run main.p21` when there are none. A line that ends in `&` leaves the program running: wait for it to start before the next line, and\nstop it with `kill %1`.",
           "symbols": []
         }
       ],
@@ -635,7 +635,7 @@
             },
             {
               "title": "ReadLine",
-              "body": "Reads a line typed in the terminal, or sent to the program, without the line break. At the\nend of the input it gives an empty text, the same as for an empty line.\n\n### Example: Asking a question in the terminal\n\nThe question ends with `\\`, so that the answer is typed on the same line.\n\n```p21\nuse p21.io\n\n@\"Your name: \"\\\nname := io.ReadLine()\n@\"Hello, %name\"\n```",
+              "body": "Reads a line typed in the terminal, or sent to the program, without the line break. At the\nend of the input it gives an empty text, the same as for an empty line.\n\n### Example: Asking a question in the terminal\n\nThe question ends with `\\`, so that the answer is typed on the same line.\n\n```p21\nuse p21.io\n\n@\"Your name: \"\\\nname := io.ReadLine()\n@\"Hello, %name\"\n```\n\n```sh\necho Brigitte | p21c run main.p21\n```\n\n```output\nYour name: Hello, Brigitte\n```",
               "symbols": [
                 "ReadLine"
               ]
@@ -1785,7 +1785,7 @@
             },
             {
               "title": "NowMs",
-              "body": "The current time, in milliseconds.\n\n### Example: The date and time of now\n\n[ISO](#iso) writes it as text. To measure how long something takes, use [MonoNs](#monons): the current\ntime can be corrected in the middle.\n\n```p21\nuse p21.time\n\nnow := time.NowMs()\n@time.ISO(now)\ntomorrow := now + 24 * 60 * 60 * 1000\n@time.ISO(tomorrow)\n```",
+              "body": "The current time, in milliseconds.\n\n### Example: The date and time of now\n\n[ISO](#iso) writes it as text. To measure how long something takes, use [MonoNs](#monons): the current\ntime can be corrected in the middle.\n\n```p21\nuse p21.time\n\nnow := time.NowMs()\n@time.ISO(now)\ntomorrow := now + 24 * 60 * 60 * 1000\n@time.ISO(tomorrow)\n```\n\n```sh\np21c run main.p21\n```\n\n```output\n20...Z\n20...Z\n```",
               "symbols": [
                 "NowMs"
               ]
@@ -1885,7 +1885,7 @@
             },
             {
               "title": "Getenv",
-              "body": "The value of an environment variable, or an empty text. [p21.env](env.md) has more functions for\nthis.\n\n- `name` — the variable.\n\n### Example: A setting with a usual value\n\nAn empty text means that the variable does not exist, or that it is empty.\n\n```p21\nuse p21.os\n\neditor := os.Getenv(\"EDITOR\")\nif (editor == \"\") { editor = \"vi\" }\n@\"opening %editor\"\n```",
+              "body": "The value of an environment variable, or an empty text. [p21.env](env.md) has more functions for\nthis.\n\n- `name` — the variable.\n\n### Example: A setting with a usual value\n\nAn empty text means that the variable does not exist, or that it is empty.\n\n```p21\nuse p21.os\n\neditor := os.Getenv(\"EDITOR\")\nif (editor == \"\") { editor = \"vi\" }\n@\"opening %editor\"\n```\n\n```sh\nEDITOR= p21c run main.p21\nEDITOR=nano p21c run main.p21\n```\n\n```output\nopening vi\nopening nano\n```",
               "symbols": [
                 "Getenv"
               ]
@@ -3049,7 +3049,7 @@
           "sections": [
             {
               "title": "",
-              "body": "This package does not connect to a database. That is the work of `pg`, for PostgreSQL, and `sqlite`,\nfor SQLite, which are [packages of their own](../language/programs.md#packages-of-others):\n`use p21@npinto21-dev/pg@v0` and `use p21@npinto21-dev/sqlite@v0`. Both use the types of this one,\nso the rest of a program does not depend on which was chosen.\n\n```p21\nuse p21.db\n\nfunc adults(conn: db.Conn) : string[] {\n    names : string[] = []\n    r := conn.Query(\"SELECT name FROM people WHERE age >= $1\", [db.Int(18)])\n    for (i := 0; i < len(r.Rows); i++) { names.push(r.Get(i, \"name\").Str()) }\n    return names\n}\n```\n\nSend values always as arguments, as above, and never inside the SQL text: that is what keeps data\nfrom being read as commands.",
+              "body": "This package does not connect to a database. That is the work of `pg`, for PostgreSQL, and `sqlite`,\nfor SQLite, which are [packages of their own](../language/programs.md#packages-of-others):\n`use p21@npinto21-dev/pg@v0` and `use p21@npinto21-dev/sqlite@v0`. Both use the types of this one,\nso the rest of a program does not depend on which was chosen.\n\n```p21\nuse p21.db\n\nfunc adults(conn: db.Conn) : string[] {\n    names : string[] = []\n    r := conn.Query(\"SELECT name FROM people WHERE age >= $1\", [db.Int(18)])\n    for (i := 0; i < len(r.Rows); i++) { names.push(r.Get(i, \"name\").Str()) }\n    return names\n}\n\ntype Fake { }\n\nfunc (f: *Fake) Query(sql: string, args: db.Value[]) : db.Result {\n    return db.Result{ Columns: [\"name\"], Rows: [[db.Text(\"Brigitte\")], [db.Text(\"Nuno\")]] }\n}\n\nfunc (f: *Fake) Exec(sql: string, args: db.Value[]) : int { return 0 }\n\nfake := new(Fake)\n@adults(fake)\n```\n\n```output\n[\"Brigitte\", \"Nuno\"]\n```\n\nSend values always as arguments, as above, and never inside the SQL text: that is what keeps data\nfrom being read as commands.",
               "symbols": []
             },
             {
@@ -3552,7 +3552,7 @@
             },
             {
               "title": "Conn.Peer",
-              "body": "The address and the port of the other side.\n\n### Example: Who connected\n\nUseful in messages, and to limit how much each address can ask for.\n\n```p21\nuse p21.net\n\nfunc serve(listener: net.Listener) {\n    client := listener.Accept()\n    @\"connection from %1\", client.Peer()\n    client.Close()\n}\n```",
+              "body": "The address and the port of the other side.\n\n### Example: Who connected\n\nUseful in messages, and to limit how much each address can ask for.\n\n```p21\nuse p21.net\n\nfunc serve(listener: net.Listener) {\n    client := listener.Accept()\n    @\"connection from %1\", client.Peer()\n    client.Close()\n}\n\nlistener := net.Listen(\"127.0.0.1\", 0)\nport := listener.Port\nserver := spawn(func() { serve(listener) })\nclient := net.Dial(\"127.0.0.1\", port)\nawait(server)\nclient.Close()\nlistener.Close()\n```\n\n```sh\np21c run main.p21\n```\n\n```output\nconnection from 127.0.0.1...\n```",
               "symbols": [
                 "Conn.Peer"
               ]
@@ -3728,7 +3728,7 @@
             },
             {
               "title": "Loop.Backend",
-              "body": "The name of the system function used inside, such as `kqueue`.\n\n### Example: Which system function is in use\n\n`kqueue` in macOS and `epoll` in Linux. Only useful in messages.\n\n```p21\nuse p21.net\n\nloop := net.NewLoop()\n@\"events by %1\", loop.Backend()\nloop.Close()\n```",
+              "body": "The name of the system function used inside, such as `kqueue`.\n\n### Example: Which system function is in use\n\n`kqueue` in macOS and `epoll` in Linux. Only useful in messages.\n\n```p21\nuse p21.net\n\nloop := net.NewLoop()\n@\"events by %1\", loop.Backend()\nloop.Close()\n```\n\n```sh\np21c run main.p21\n```\n\n```output\nevents by ...\n```",
               "symbols": [
                 "Loop.Backend"
               ]
@@ -4170,7 +4170,12 @@
           "sections": [
             {
               "title": "",
-              "body": "```p21\nuse p21.tls\n\nfunc first_line(host: string) : u8[] {\n    ctx := tls.ClientContext()\n    defer ctx.Free()\n    conn := tls.Dial(ctx, host, 443)\n    defer conn.Close()\n    conn.WriteAll($\"HEAD / HTTP/1.0\\r\\nHost: %host\\r\\n\\r\\n\"#u8[])\n    return conn.Read(200)\n}\n```\n\nA client checks that the certificate is valid and belongs to the name it asked for. Only TLS 1.2 and\n1.3 are used. For `https`, use [p21.http](http.md).\n\nErrors have the kind `tls`, or `eof` when the other side closed. Connections wait in the same way as\nin [p21.net](net.md).",
+              "body": "```p21\nuse p21.str\nuse p21.tls\n\nctx := tls.ClientContext()\nctx.LoadCA(\"cert.pem\")\nconn := tls.Dial(ctx, \"localhost\", 8080)\nconn.WriteAll(\"GET / HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\"#u8[])\n@str.Split(conn.Read(200)#string, \"\\r\\n\")[0]\nconn.Close()\nctx.Free()\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run shop.p21 &\np21c run main.p21\n```\n\n```output\nHTTP/1.1 200 OK\n```\n\nA client checks that the certificate is valid and belongs to the name it asked for. Only TLS 1.2 and\n1.3 are used. For `https`, use [p21.http](http.md).\n\nErrors have the kind `tls`, or `eof` when the other side closed. Connections wait in the same way as\nin [p21.net](net.md).",
+              "symbols": []
+            },
+            {
+              "title": "Servers to test with",
+              "body": "The examples of this chapter connect to one of these two. The commands of each example create the certificate and\nstart the server.\n\n```p21\n// shop.p21\nuse p21.server\n\nsrv := server.New()\nsrv.Get(\"/\", func(c: *server.Ctx) { c.Text(200, \"welcome\") })\nsrv.ListenTLS(\"127.0.0.1\", 8080, \"cert.pem\", \"key.pem\")\nsrv.Run()\n```\n\nThis one only accepts clients that also have a certificate:\n\n```p21\n// members.p21\nuse p21.server\n\nsrv := server.New()\nsrv.Get(\"/\", func(c: *server.Ctx) { c.Text(200, \"welcome, \" + c.ClientSubject()) })\nsrv.ListenTLS(\"127.0.0.1\", 8080, \"cert.pem\", \"key.pem\")\nsrv.RequireClientCert(\"cert.pem\")\nsrv.Run()\n```",
               "symbols": []
             },
             {
@@ -4182,7 +4187,7 @@
             },
             {
               "title": "ServerContext",
-              "body": "Settings for connections from clients.\n\n- `certFile` — the file with the certificate and those above it, in PEM.\n- `keyFile` — the file with the private key, in PEM.\n\n### Example: A server with a certificate\n\nLoad the files once, and use the same settings for all connections.\n\n```p21\nuse p21.net\nuse p21.tls\n\nfunc start(port: int) {\n    ctx := tls.ServerContext(\"cert.pem\", \"key.pem\")\n    listener := net.Listen(\"\", port)\n    while (true) {\n        client := listener.Accept()\n        spawn(func() {\n            conn := tls.Server(ctx, client)\n            defer conn.Close()\n            _, err := conn.Handshake()\n            if (err == null) { conn.WriteAll(\"welcome\\n\"#u8[]) }\n        })\n    }\n}\n```",
+              "body": "Settings for connections from clients.\n\n- `certFile` — the file with the certificate and those above it, in PEM.\n- `keyFile` — the file with the private key, in PEM.\n\n### Example: A server with a certificate\n\nLoad the files once, and use the same settings for all connections.\n\n```p21\nuse p21.net\nuse p21.tls\n\nctx := tls.ServerContext(\"cert.pem\", \"key.pem\")\nlistener := net.Listen(\"127.0.0.1\", 8080)\nwhile (true) {\n    client := listener.Accept()\n    spawn(func() {\n        conn := tls.Server(ctx, client)\n        defer conn.Close()\n        _, err := conn.Handshake()\n        if (err == null) { conn.WriteAll(\"welcome\\n\"#u8[]) }\n    })\n}\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run main.p21 &\nopenssl s_client -quiet -verify_quiet -connect localhost:8080 < /dev/null 2> client.log\n```\n\n```output\nwelcome\n```",
               "symbols": [
                 "ServerContext"
               ]
@@ -4196,35 +4201,35 @@
             },
             {
               "title": "Context.LoadCA",
-              "body": "Trusts also the authorities in a file, such as that of a company or of a test.\n\n- `file` — the certificates, in PEM.\n\n### Example: Trusting the certificates of a company\n\nThe authorities of the system go on being accepted too.\n\n```p21\nuse p21.tls\n\nfunc connect(host: string) : tls.Conn {\n    ctx := tls.ClientContext()\n    ctx.LoadCA(\"company-ca.pem\")\n    return tls.Dial(ctx, host, 443)\n}\n```",
+              "body": "Trusts also the authorities in a file, such as that of a company or of a test.\n\n- `file` — the certificates, in PEM.\n\n### Example: Trusting the certificates of a company\n\nThe authorities of the system go on being accepted too.\n\n```p21\nuse p21.tls\n\nfunc connect(ctx: tls.Context) : string {\n    conn, err := tls.Dial(ctx, \"localhost\", 8080)\n    if (err != null) { return \"not trusted\" }\n    conn.Close()\n    return \"trusted\"\n}\n\nctx := tls.ClientContext()\n@connect(ctx)\nctx.LoadCA(\"cert.pem\")\n@connect(ctx)\nctx.Free()\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run shop.p21 &\np21c run main.p21\n```\n\n```output\nnot trusted\ntrusted\n```",
               "symbols": [
                 "Context.LoadCA"
               ]
             },
             {
               "title": "Context.UseCertificate",
-              "body": "In a client, the certificate to present to servers that ask for one.\n\n- `certFile` — the certificate.\n- `keyFile` — the private key.\n\n### Example: Proving who the client is\n\nSet it before connecting. The server decides if it accepts the certificate.\n\n```p21\nuse p21.tls\n\nfunc connect(host: string) : tls.Conn {\n    ctx := tls.ClientContext()\n    ctx.UseCertificate(\"client.pem\", \"client-key.pem\")\n    return tls.Dial(ctx, host, 443)\n}\n```",
+              "body": "In a client, the certificate to present to servers that ask for one.\n\n- `certFile` — the certificate.\n- `keyFile` — the private key.\n\n### Example: Proving who the client is\n\nSet it before connecting. The server decides if it accepts the certificate.\n\n```p21\nuse p21.str\nuse p21.tls\n\nctx := tls.ClientContext()\nctx.LoadCA(\"cert.pem\")\nctx.UseCertificate(\"cert.pem\", \"key.pem\")\nconn := tls.Dial(ctx, \"localhost\", 8080)\nconn.WriteAll(\"GET / HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\"#u8[])\nanswer := str.Split(conn.Read(1000)#string, \"\\r\\n\\r\\n\")\n@answer[1]\nconn.Close()\nctx.Free()\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run members.p21 &\np21c run main.p21\n```\n\n```output\nwelcome, /CN=localhost\n```",
               "symbols": [
                 "Context.UseCertificate"
               ]
             },
             {
               "title": "Context.RequireClientCert",
-              "body": "In a server, refuses clients without a certificate signed by one of these authorities.\n\n- `caFile` — the authorities, in PEM.\n\n### Example: A server only for known clients\n\nWithout a valid certificate, the handshake fails. With one, `PeerSubject` says who it is.\n\n```p21\nuse p21.net\nuse p21.tls\n\nfunc serve(listener: net.Listener) {\n    ctx := tls.ServerContext(\"cert.pem\", \"key.pem\")\n    ctx.RequireClientCert(\"company-ca.pem\")\n    conn := tls.Server(ctx, listener.Accept())\n    defer conn.Close()\n    _, err := conn.Handshake()\n    if (err != null) { return }\n    conn.WriteAll((\"hello, \" + conn.PeerSubject())#u8[])\n}\n```",
+              "body": "In a server, refuses clients without a certificate signed by one of these authorities.\n\n- `caFile` — the authorities, in PEM.\n\n### Example: A server only for known clients\n\nWithout a valid certificate, the handshake fails. With one, `PeerSubject` says who it is.\n\n```p21\nuse p21.net\nuse p21.tls\n\nctx := tls.ServerContext(\"cert.pem\", \"key.pem\")\nctx.RequireClientCert(\"cert.pem\")\nlistener := net.Listen(\"127.0.0.1\", 8080)\nwhile (true) {\n    conn := tls.Server(ctx, listener.Accept())\n    _, err := conn.Handshake()\n    if (err == null) { conn.WriteAll((\"hello, \" + conn.PeerSubject() + \"\\n\")#u8[]) }\n    conn.Close()\n}\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run main.p21 &\nopenssl s_client -quiet -verify_quiet -cert cert.pem -key key.pem -connect localhost:8080 < /dev/null 2> client.log\n```\n\n```output\nhello, /CN=localhost\n```",
               "symbols": [
                 "Context.RequireClientCert"
               ]
             },
             {
               "title": "Context.Insecure",
-              "body": "Stops checking the certificate of the server. The connection is encrypted, but it can be with\nanyone. Do not use it outside tests.\n\n### Example: Only in a test\n\nPrefer `LoadCA` with the certificate of the test, which keeps the check.\n\n```p21\nuse p21.tls\n\nfunc connect_in_test(port: int) : tls.Conn {\n    ctx := tls.ClientContext()\n    ctx.Insecure()\n    return tls.Dial(ctx, \"127.0.0.1\", port)\n}\n```",
+              "body": "Stops checking the certificate of the server. The connection is encrypted, but it can be with\nanyone. Do not use it outside tests.\n\n### Example: Only in a test\n\nPrefer `LoadCA` with the certificate of the test, which keeps the check.\n\n```p21\nuse p21.tls\n\nctx := tls.ClientContext()\nctx.Insecure()\nconn := tls.Dial(ctx, \"localhost\", 8080)\n@conn.PeerSubject()\nconn.Close()\nctx.Free()\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run shop.p21 &\np21c run main.p21\n```\n\n```output\n/CN=localhost\n```",
               "symbols": [
                 "Context.Insecure"
               ]
             },
             {
               "title": "Context.EnableALPN",
-              "body": "In a server, accepts HTTP/2 when the client offers it, and HTTP/1.1 otherwise.\n\n### Example: Offering HTTP/2 to clients\n\nIt gives false when the OpenSSL installed cannot do it.\n\n```p21\nuse p21.tls\n\nfunc settings() : tls.Context {\n    ctx := tls.ServerContext(\"cert.pem\", \"key.pem\")\n    if (not ctx.EnableALPN()) { @\"only HTTP/1.1\" }\n    return ctx\n}\n```",
+              "body": "In a server, accepts HTTP/2 when the client offers it, and HTTP/1.1 otherwise.\n\n### Example: Offering HTTP/2 to clients\n\nIt gives false when the OpenSSL installed cannot do it.\n\n```p21\nuse p21.tls\n\nctx := tls.ServerContext(\"cert.pem\", \"key.pem\")\nif (ctx.EnableALPN()) { @\"HTTP/2 and HTTP/1.1\" } else { @\"only HTTP/1.1\" }\nctx.Free()\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run main.p21\n```\n\n```output\nHTTP/2 and HTTP/1.1\n```",
               "symbols": [
                 "Context.EnableALPN"
               ]
@@ -4245,7 +4250,7 @@
             },
             {
               "title": "Client, Server",
-              "body": "Put TLS on a connection that is already open, on the side of the client or of the server. Call\n`Handshake` next.\n\n- `ctx` — the settings.\n- `conn` — the connection.\n- `host` — the name the certificate must have.\n\n```p21\nuse p21.net\nuse p21.tls\n\nfunc serve(ctx: tls.Context, listener: net.Listener) {\n    conn := tls.Server(ctx, listener.Accept())\n    defer conn.Close()\n    _, err := conn.Handshake()\n    if (err != null) { return }\n    conn.WriteAll(\"welcome\\n\"#u8[])\n}\n```",
+              "body": "Put TLS on a connection that is already open, on the side of the client or of the server. Call\n`Handshake` next.\n\n- `ctx` — the settings.\n- `conn` — the connection.\n- `host` — the name the certificate must have.\n\n```p21\nuse p21.net\nuse p21.tls\n\nlistener := net.Listen(\"127.0.0.1\", 0)\nport := listener.Port\nsettings := tls.ServerContext(\"cert.pem\", \"key.pem\")\nserver := spawn(func() {\n    conn := tls.Server(settings, listener.Accept())\n    defer conn.Close()\n    conn.Handshake()\n    conn.WriteAll(\"welcome\"#u8[])\n})\n\nctx := tls.ClientContext()\nctx.LoadCA(\"cert.pem\")\nconn := tls.Client(ctx, net.Dial(\"127.0.0.1\", port), \"localhost\")\nconn.Handshake()\n@conn.Read(100)#string\nawait(server)\nconn.Close()\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run main.p21\n```\n\n```output\nwelcome\n```",
               "symbols": [
                 "Client",
                 "Server"
@@ -4253,7 +4258,7 @@
             },
             {
               "title": "Conn",
-              "body": "An encrypted connection.\n\n- `Fd` — the number the system gave to the connection below.\n\n### Example: Reading until the other side closes\n\nThe kind `eof` is the normal end.\n\n```p21\nuse p21.tls\n\nfunc read_all(conn: *tls.Conn) : string {\n    text := \"\"\n    while (true) {\n        part, err := conn.Read(16384)\n        if (err != null and err.kind == \"eof\") { return text }\n        if (err != null) { error(err) }\n        text += part#string\n    }\n    return text\n}\n```",
+              "body": "An encrypted connection.\n\n- `Fd` — the number the system gave to the connection below.\n\n### Example: Reading until the other side closes\n\nThe kind `eof` is the normal end.\n\n```p21\nuse p21.str\nuse p21.tls\n\nfunc read_all(conn: *tls.Conn) : string {\n    text := \"\"\n    while (true) {\n        part, err := conn.Read(16384)\n        if (err != null and err.kind == \"eof\") { return text }\n        if (err != null) { error(err) }\n        text += part#string\n    }\n    return text\n}\n\nctx := tls.ClientContext()\nctx.LoadCA(\"cert.pem\")\nconn := tls.Dial(ctx, \"localhost\", 8080)\nconn.WriteAll(\"GET / HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\"#u8[])\n@str.EndsWith(read_all(&conn), \"welcome\")\nconn.Close()\nctx.Free()\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run shop.p21 &\np21c run main.p21\n```\n\n```output\ntrue\n```",
               "symbols": [
                 "Conn"
               ]
@@ -4289,21 +4294,21 @@
             },
             {
               "title": "Conn.PeerSubject",
-              "body": "The name in the certificate of the other side, such as `/CN=localhost`, or an empty text.\n\n### Example: Who is on the other side\n\nCall it after the handshake.\n\n```p21\nuse p21.tls\n\nfunc identify(host: string) {\n    ctx := tls.ClientContext()\n    defer ctx.Free()\n    conn := tls.Dial(ctx, host, 443)\n    defer conn.Close()\n    @\"connected to %1\", conn.PeerSubject()\n}\n```",
+              "body": "The name in the certificate of the other side, such as `/CN=localhost`, or an empty text.\n\n### Example: Who is on the other side\n\nCall it after the handshake.\n\n```p21\nuse p21.tls\n\nctx := tls.ClientContext()\nctx.LoadCA(\"cert.pem\")\nconn := tls.Dial(ctx, \"localhost\", 8080)\n@\"connected to %1\", conn.PeerSubject()\nconn.Close()\nctx.Free()\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run shop.p21 &\np21c run main.p21\n```\n\n```output\nconnected to /CN=localhost\n```",
               "symbols": [
                 "Conn.PeerSubject"
               ]
             },
             {
               "title": "Conn.Version",
-              "body": "The version agreed, such as `TLSv1.3`.\n\n### Example: Showing how a connection is protected\n\nThe result is `TLSv1.2` or `TLSv1.3`.\n\n```p21\nuse p21.tls\n\nfunc protection(host: string) : string {\n    ctx := tls.ClientContext()\n    defer ctx.Free()\n    conn := tls.Dial(ctx, host, 443)\n    defer conn.Close()\n    return conn.Version()\n}\n```",
+              "body": "The version agreed, such as `TLSv1.3`.\n\n### Example: Showing how a connection is protected\n\nThe result is `TLSv1.2` or `TLSv1.3`.\n\n```p21\nuse p21.tls\n\nctx := tls.ClientContext()\nctx.LoadCA(\"cert.pem\")\nconn := tls.Dial(ctx, \"localhost\", 8080)\n@conn.Version()\nconn.Close()\nctx.Free()\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run shop.p21 &\np21c run main.p21\n```\n\n```output\nTLSv1.3\n```",
               "symbols": [
                 "Conn.Version"
               ]
             },
             {
               "title": "Conn.OfferALPN, Conn.ALPN",
-              "body": "A client offers protocols before the handshake, the preferred one first. After it, `ALPN` gives the\none that was chosen, or an empty text.\n\n- `protos` — the names, such as `h2` and `http/1.1`.\n\n### Example: Asking for HTTP/2, and accepting HTTP/1.1\n\nOffer before the handshake, so use `Client` instead of `Dial`.\n\n```p21\nuse p21.net\nuse p21.tls\n\nfunc protocol(ctx: tls.Context, host: string) : string {\n    conn := tls.Client(ctx, net.Dial(host, 443), host)\n    defer conn.Close()\n    conn.OfferALPN([\"h2\", \"http/1.1\"])\n    conn.Handshake()\n    if (conn.ALPN() == \"h2\") { return \"HTTP/2\" }\n    return \"HTTP/1.1\"\n}\n```",
+              "body": "A client offers protocols before the handshake, the preferred one first. After it, `ALPN` gives the\none that was chosen, or an empty text.\n\n- `protos` — the names, such as `h2` and `http/1.1`.\n\n### Example: Asking for HTTP/2, and accepting HTTP/1.1\n\nOffer before the handshake, so use `Client` instead of `Dial`.\n\n```p21\nuse p21.net\nuse p21.tls\n\nctx := tls.ClientContext()\nctx.LoadCA(\"cert.pem\")\nconn := tls.Client(ctx, net.Dial(\"localhost\", 8080), \"localhost\")\nconn.OfferALPN([\"h2\", \"http/1.1\"])\nconn.Handshake()\n@conn.ALPN()\nconn.Close()\nctx.Free()\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run shop.p21 &\np21c run main.p21\n```\n\n```output\nh2\n```",
               "symbols": [
                 "Conn.OfferALPN",
                 "Conn.ALPN"
@@ -4311,7 +4316,7 @@
             },
             {
               "title": "Conn.Want, WANT_READ, WANT_WRITE",
-              "body": "What the last operation needs in order to go on, in a connection that does not wait, or 0.\n\n### Example: A handshake with a time limit\n\nTLS sometimes has to write in order to read, and the other way around: wait for what it asks.\n\n```p21\nuse p21.net\nuse p21.tls\n\nfunc handshake(conn: *tls.Conn, below: net.Conn, ms: int) : bool {\n    below.SetNonBlocking(true)\n    while (true) {\n        wants := conn.Handshake()\n        if (wants == 0) { return true }\n        events := net.READ\n        if (wants == tls.WANT_WRITE) { events = net.WRITE }\n        if (below.Wait(events, ms) == 0) { return false }\n    }\n    return false\n}\n```",
+              "body": "What the last operation needs in order to go on, in a connection that does not wait, or 0.\n\n### Example: A handshake with a time limit\n\nTLS sometimes has to write in order to read, and the other way around: wait for what it asks.\n\n```p21\nuse p21.net\nuse p21.tls\n\nfunc handshake(conn: *tls.Conn, below: net.Conn, ms: int) : bool {\n    below.SetNonBlocking(true)\n    while (true) {\n        wants := conn.Handshake()\n        if (wants == 0) { return true }\n        events := net.READ\n        if (wants == tls.WANT_WRITE) { events = net.WRITE }\n        if (below.Wait(events, ms) == 0) { return false }\n    }\n    return false\n}\n\nctx := tls.ClientContext()\nctx.LoadCA(\"cert.pem\")\nbelow := net.Dial(\"localhost\", 8080)\nconn := tls.Client(ctx, below, \"localhost\")\n@handshake(&conn, below, 2000)\nconn.Close()\nctx.Free()\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run shop.p21 &\np21c run main.p21\n```\n\n```output\ntrue\n```",
               "symbols": [
                 "Conn.Want",
                 "WANT_READ",
@@ -4320,14 +4325,14 @@
             },
             {
               "title": "Conn.Pending",
-              "body": "Says if there is data already received that `Read` would give at once. An event loop must read it\nall before waiting again.\n\n### Example: Reading everything before waiting again\n\nTLS receives whole blocks: part of one may be kept inside, where the system does not see it.\n\n```p21\nuse p21.tls\n\nfunc read_ready(conn: *tls.Conn) : string {\n    text := conn.Read(1024)#string\n    while (conn.Pending()) { text += conn.Read(1024)#string }\n    return text\n}\n```",
+              "body": "Says if there is data already received that `Read` would give at once. An event loop must read it\nall before waiting again.\n\n### Example: Reading everything before waiting again\n\nTLS receives whole blocks: part of one may be kept inside, where the system does not see it.\n\n```p21\nuse p21.tls\n\nfunc read_ready(conn: *tls.Conn) : string {\n    text := conn.Read(1024)#string\n    while (conn.Pending()) { text += conn.Read(1024)#string }\n    return text\n}\n\nctx := tls.ClientContext()\nctx.LoadCA(\"cert.pem\")\nconn := tls.Dial(ctx, \"localhost\", 8080)\nconn.WriteAll(\"GET / HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\"#u8[])\n@len(read_ready(&conn)) > 0\nconn.Close()\nctx.Free()\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run shop.p21 &\np21c run main.p21\n```\n\n```output\ntrue\n```",
               "symbols": [
                 "Conn.Pending"
               ]
             },
             {
               "title": "Conn.Session, Conn.SetSession, Conn.Resumed",
-              "body": "Make a second connection to the same server faster. Take the session after reading something, give\nit to the next connection before the handshake, and `Resumed` says if the server accepted it.\n[p21.http](http.md) already does this.\n\n- `s` — the session.\n\n### Example: A faster second connection\n\nThe session is only complete after reading something.\n\n```p21\nuse p21.net\nuse p21.tls\n\nfunc twice(ctx: tls.Context, host: string) : bool {\n    request := $\"HEAD / HTTP/1.0\\r\\nHost: %host\\r\\n\\r\\n\"#u8[]\n    first := tls.Dial(ctx, host, 443)\n    first.WriteAll(request)\n    first.Read(1024)\n    session := first.Session()\n    defer session.Free()\n    first.Close()\n\n    second := tls.Client(ctx, net.Dial(host, 443), host)\n    defer second.Close()\n    second.SetSession(session)\n    second.Handshake()\n    return second.Resumed()\n}\n```",
+              "body": "Make a second connection to the same server faster. Take the session after reading something, give\nit to the next connection before the handshake, and `Resumed` says if the server accepted it.\n[p21.http](http.md) already does this.\n\n- `s` — the session.\n\n### Example: A faster second connection\n\nThe session is only complete after reading something.\n\n```p21\nuse p21.net\nuse p21.tls\n\nctx := tls.ClientContext()\nctx.LoadCA(\"cert.pem\")\nrequest := \"GET / HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\"#u8[]\nfirst := tls.Dial(ctx, \"localhost\", 8080)\nfirst.WriteAll(request)\nfirst.Read(1024)\nsession := first.Session()\n@first.Resumed()\nfirst.Close()\n\nsecond := tls.Client(ctx, net.Dial(\"localhost\", 8080), \"localhost\")\nsecond.SetSession(session)\nsecond.Handshake()\n@second.Resumed()\nsecond.Close()\nsession.Free()\nctx.Free()\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run shop.p21 &\np21c run main.p21\n```\n\n```output\nfalse\ntrue\n```",
               "symbols": [
                 "Conn.Session",
                 "Conn.SetSession",
@@ -4336,7 +4341,7 @@
             },
             {
               "title": "Session",
-              "body": "What two connections share.\n\n### Example: Keeping the last session of a server\n\nRelease the old one when a new one takes its place.\n\n```p21\nuse p21.tls\n\nfunc remember(sessions: *(map[string]tls.Session), host: string, conn: tls.Conn) {\n    fresh := conn.Session()\n    if (not fresh.Valid()) { return }\n    if ((*sessions).has(host)) { (*sessions)[host].Free() }\n    (*sessions)[host] = fresh\n}\n```",
+              "body": "What two connections share.\n\n### Example: Keeping the last session of a server\n\nRelease the old one when a new one takes its place.\n\n```p21\nuse p21.tls\n\nsessions : map[string]tls.Session = {}\n\nfunc remember(host: string, conn: tls.Conn) {\n    fresh := conn.Session()\n    if (not fresh.Valid()) { return }\n    if (sessions.has(host)) { sessions[host].Free() }\n    sessions[host] = fresh\n}\n\nctx := tls.ClientContext()\nctx.LoadCA(\"cert.pem\")\nfor (i := 0; i < 2; i++) {\n    conn := tls.Dial(ctx, \"localhost\", 8080)\n    conn.WriteAll(\"GET / HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\"#u8[])\n    conn.Read(1024)\n    remember(\"localhost\", conn)\n    conn.Close()\n}\n@len(sessions)\n@sessions[\"localhost\"].Valid()\nsessions[\"localhost\"].Free()\nctx.Free()\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run shop.p21 &\np21c run main.p21\n```\n\n```output\n1\ntrue\n```",
               "symbols": [
                 "Session"
               ]
@@ -4351,7 +4356,7 @@
             },
             {
               "title": "Conn.EndPointHash",
-              "body": "The hash of the certificate of the server, for protocols that tie a password to the connection, such\nas the one of PostgreSQL.\n\n### Example: Recognizing a server by its certificate\n\nCompare it with one kept from before. It changes when the server renews the certificate.\n\n```p21\nuse p21.encoding\nuse p21.tls\n\nfunc fingerprint(conn: tls.Conn) : string { return encoding.Hex(conn.EndPointHash()) }\n```",
+              "body": "The hash of the certificate of the server, for protocols that tie a password to the connection, such\nas the one of PostgreSQL.\n\n### Example: Recognizing a server by its certificate\n\nCompare it with one kept from before. It changes when the server renews the certificate.\n\n```p21\nuse p21.encoding\nuse p21.tls\n\nfunc fingerprint(conn: tls.Conn) : string { return encoding.Hex(conn.EndPointHash()) }\n\nctx := tls.ClientContext()\nctx.LoadCA(\"cert.pem\")\nconn := tls.Dial(ctx, \"localhost\", 8080)\nknown := fingerprint(conn)\nconn.Close()\n\nagain := tls.Dial(ctx, \"localhost\", 8080)\n@len(known)\n@fingerprint(again) == known\nagain.Close()\nctx.Free()\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run shop.p21 &\np21c run main.p21\n```\n\n```output\n64\ntrue\n```",
               "symbols": [
                 "Conn.EndPointHash"
               ]
@@ -4653,7 +4658,7 @@
             },
             {
               "title": "Do",
-              "body": "Makes any request.\n\n- `method` — `GET`, `POST`, `PUT`, `DELETE`…\n- `url` — the address.\n- `headers` — the headers, in uppercase or lowercase.\n- `body` — the data, or `[]`.\n\n```p21\nuse p21.http\n\nfunc remove(url: string, token: string) : bool {\n    r := http.Do(\"DELETE\", url, {\"authorization\": \"Bearer \" + token}, [])\n    return r.Status == 204\n}\n```\n\nWhen the server sends the request to another address, it is followed. If that is another server,\n`authorization` and `cookie` are not sent to it.",
+              "body": "Makes any request.\n\n- `method` — `GET`, `POST`, `PUT`, `DELETE`…\n- `url` — the address.\n- `headers` — the headers, in uppercase or lowercase.\n- `body` — the data, or `[]`.\n\n```p21\nuse p21.http\n\nfunc remove(url: string, token: string) : bool {\n    r := http.Do(\"DELETE\", url, {\"authorization\": \"Bearer \" + token}, [])\n    return r.Status == 204\n}\n\n@remove(\"http://localhost:8080/items/1\", \"secret\")\n@remove(\"http://localhost:8080/items/1\", \"wrong\")\n```\n\n```sh\np21c run items.p21 &\np21c run main.p21\n```\n\n```output\ntrue\nfalse\n```\n\nWhen the server sends the request to another address, it is followed. If that is another server,\n`authorization` and `cookie` are not sent to it.\n\nThe server that answers, to try it:\n\n```p21\n// items.p21\nuse p21.server\n\nsrv := server.New()\nsrv.Delete(\"/items/:id\", func(c: *server.Ctx) {\n    if (c.Header(\"authorization\") == \"Bearer secret\") { c.Text(204, \"\") } else { c.Text(401, \"who are you?\") }\n})\nsrv.Listen(\"127.0.0.1\", 8080)\nsrv.Run()\n```",
               "symbols": [
                 "Do"
               ]
@@ -4698,14 +4703,14 @@
             },
             {
               "title": "Client.LoadCA",
-              "body": "Trusts also the authorities in a file.\n\n- `file` — the certificates, in PEM.\n\n### Example: Asking a server of the company\n\nSet it before the first request.\n\n```p21\nuse p21.http\n\nfunc internal(url: string) : string {\n    client := http.NewClient()\n    defer client.CloseIdle()\n    client.LoadCA(\"company-ca.pem\")\n    return client.Get(url).Body#string\n}\n```",
+              "body": "Trusts also the authorities in a file.\n\n- `file` — the certificates, in PEM.\n\n### Example: Asking a server of the company\n\nSet it before the first request.\n`shop.p21` is in [p21.tls](tls.md#servers-to-test-with).\n\n```p21\nuse p21.http\n\nfunc internal(url: string) : string {\n    client := http.NewClient()\n    defer client.CloseIdle()\n    client.LoadCA(\"company-ca.pem\")\n    return client.Get(url).Body#string\n}\n\n@internal(\"https://localhost:8080/\")\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run shop.p21 &\ncp cert.pem company-ca.pem\np21c run main.p21\n```\n\n```output\npanic: uncaught error: net: connect: Connection refused (raised in net.Dial at ?:0)\n```",
               "symbols": [
                 "Client.LoadCA"
               ]
             },
             {
               "title": "Client.UseCertificate",
-              "body": "The certificate to present to servers that ask for one.\n\n- `certFile` — the certificate.\n- `keyFile` — the private key.\n\n### Example: Identifying the program with a certificate\n\nSome servers use it in place of a password.\n\n```p21\nuse p21.http\n\nfunc balance(url: string) : string {\n    client := http.NewClient()\n    defer client.CloseIdle()\n    client.UseCertificate(\"client.pem\", \"client-key.pem\")\n    return client.Get(url).Body#string\n}\n```",
+              "body": "The certificate to present to servers that ask for one.\n\n- `certFile` — the certificate.\n- `keyFile` — the private key.\n\n### Example: Identifying the program with a certificate\n\nSome servers use it in place of a password.\n`members.p21` is in [p21.tls](tls.md#servers-to-test-with).\n\n```p21\nuse p21.http\n\nfunc balance(url: string) : string {\n    client := http.NewClient()\n    defer client.CloseIdle()\n    client.LoadCA(\"cert.pem\")\n    client.UseCertificate(\"client.pem\", \"client-key.pem\")\n    return client.Get(url).Body#string\n}\n\n@balance(\"https://localhost:8080/\")\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\ncp cert.pem client.pem\ncp key.pem client-key.pem\np21c run members.p21 &\np21c run main.p21\n```\n\n```output\npanic: uncaught error: net: connect: Connection refused (raised in net.Dial at ?:0)\n```",
               "symbols": [
                 "Client.UseCertificate"
               ]
@@ -5090,7 +5095,7 @@
           "sections": [
             {
               "title": "",
-              "body": "```p21\nuse p21.server\n\nfunc start(port: int) {\n    srv := server.New()\n    srv.Get(\"/hello/:name\", func(c: *server.Ctx) {\n        c.Text(200, \"hello, \" + c.Param(\"name\"))\n    })\n    srv.Listen(\"127.0.0.1\", port)\n    srv.Run()\n}\n```\n\n`Run` answers requests until the program is told to stop. Each connection is a\n[task](../language/tasks.md): while one waits for a database or for another server, the others go on.\n\nFor pages, sessions and groups of routes, there is the package `web`, built on this one:\n`use p21@npinto21-dev/web@v0`.",
+              "body": "```p21\nuse p21.server\n\nsrv := server.New()\nsrv.Get(\"/hello/:name\", func(c: *server.Ctx) {\n    c.Text(200, \"hello, \" + c.Param(\"name\"))\n})\nsrv.Listen(\"127.0.0.1\", 8080)\nsrv.Run()\n```\n\n```sh\np21c run main.p21 &\ncurl -s -w '\\n' localhost:8080/hello/Brigitte\n```\n\n```output\nhello, Brigitte\n```\n\n`Run` answers requests until the program is told to stop. Each connection is a\n[task](../language/tasks.md): while one waits for a database or for another server, the others go on.\n\nFor pages, sessions and groups of routes, there is the package `web`, built on this one:\n`use p21@npinto21-dev/web@v0`.",
               "symbols": []
             },
             {
@@ -5102,7 +5107,7 @@
             },
             {
               "title": "Server",
-              "body": "A server and its settings. Change them before `Run`.\n\n- `Workers` — how many processes answer requests; it starts at 1. Use more to work on several\n  processor cores. Each one has its own variables.\n- `MaxBody` — the largest body accepted, in bytes; it starts at 64 MiB. Above it, the answer is 413.\n- `MaxConns` — how many connections at the same time; it starts at 10000.\n- `IdleTimeoutMs` — how long to wait for a client that sends nothing, in milliseconds; it starts at\n  30000.\n- `HTTP2` — accept HTTP/2; it starts as true.\n- `Log` — the function that receives messages about failures. It starts by writing them to the error\n  output.\n- `BeforeStop` — a function to run when the program is told to stop, before new connections are\n  refused.\n- `Requests` — how many requests were answered.\n\n### Example: Limits, and a message for each request\n\nEverything is set before `Run`.\n\n```p21\nuse p21.server\n\nfunc start(port: int) {\n    srv := server.New()\n    srv.MaxBody = 1024 * 1024\n    srv.Workers = 4\n    srv.Log = func(line: string) { @line }\n    srv.Get(\"/\", func(c: *server.Ctx) { c.Text(200, \"home\") })\n    srv.Listen(\"127.0.0.1\", port)\n    srv.Run()\n}\n```",
+              "body": "A server and its settings. Change them before `Run`.\n\n- `Workers` — how many processes answer requests; it starts at 1. Use more to work on several\n  processor cores. Each one has its own variables.\n- `MaxBody` — the largest body accepted, in bytes; it starts at 64 MiB. Above it, the answer is 413.\n- `MaxConns` — how many connections at the same time; it starts at 10000.\n- `IdleTimeoutMs` — how long to wait for a client that sends nothing, in milliseconds; it starts at\n  30000.\n- `HTTP2` — accept HTTP/2; it starts as true.\n- `Log` — the function that receives messages about failures. It starts by writing them to the error\n  output.\n- `BeforeStop` — a function to run when the program is told to stop, before new connections are\n  refused.\n- `Requests` — how many requests were answered.\n\n### Example: Limits, and problems in a file\n\nEverything is set before `Run`. `Log` receives the problems of the server, such as a handler that fails. To see every\nrequest, use a [middleware](#serveruse).\n\n```p21\nuse p21.server\n\nsrv := server.New()\nsrv.MaxBody = 20\nsrv.Log = func(line: string) { @\"problem: %line\" }\nsrv.Post(\"/\", func(c: *server.Ctx) { c.Text(200, \"received\") })\nsrv.Get(\"/broken\", func(c: *server.Ctx) { error(\"the disk is full\", \"io\") })\nsrv.Listen(\"127.0.0.1\", 8080)\nsrv.Run()\n```\n\n```sh\np21c run main.p21 > server.log &\ncurl -s -w ' %{http_code}\\n' -d 'short' localhost:8080/\ncurl -s -o /dev/null -w '%{http_code}\\n' -d 'more than twenty characters' localhost:8080/\ncurl -s -o /dev/null -w '%{http_code}\\n' localhost:8080/broken\ncat server.log\n```\n\n```output\nreceived 200\n413\n500\nproblem: p21.server: GET /broken: the disk is full\n```",
               "symbols": [
                 "Server"
               ]
@@ -5210,7 +5215,7 @@
             },
             {
               "title": "Server.RequireClientCert, Ctx.ClientSubject",
-              "body": "Accept only clients with a certificate from these authorities, and give the name in it. Call the first\none after `ListenTLS`.\n\n- `caFile` — the authorities, in PEM.\n\n### Example: A service that only other services can use\n\nThe name comes from the certificate, which the authority signed.\n\n```p21\nuse p21.server\n\nfunc start(port: int) {\n    srv := server.New()\n    srv.Get(\"/\", func(c: *server.Ctx) { c.Text(200, \"hello, \" + c.ClientSubject()) })\n    srv.ListenTLS(\"\", port, \"cert.pem\", \"key.pem\")\n    srv.RequireClientCert(\"company-ca.pem\")\n    srv.Run()\n}\n```",
+              "body": "Accept only clients with a certificate from these authorities, and give the name in it. Call the first\none after `ListenTLS`.\n\n- `caFile` — the authorities, in PEM.\n\n### Example: A service that only other services can use\n\nThe name comes from the certificate, which the authority signed.\n\n```p21\nuse p21.server\n\nsrv := server.New()\nsrv.Get(\"/\", func(c: *server.Ctx) { c.Text(200, \"hello, \" + c.ClientSubject()) })\nsrv.ListenTLS(\"127.0.0.1\", 8080, \"cert.pem\", \"key.pem\")\nsrv.RequireClientCert(\"cert.pem\")\nsrv.Run()\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run main.p21 &\nprintf 'GET / HTTP/1.0\\r\\n\\r\\n' > request.txt\nopenssl s_client -quiet -verify_quiet -connect localhost:8080 -cert cert.pem -key key.pem < request.txt 2> client.log | tail -1\ncurl -s --cacert cert.pem https://localhost:8080/ || echo \" refused\"\n```\n\n```output\nhello, /CN=localhost refused\n```",
               "symbols": [
                 "Server.RequireClientCert",
                 "Ctx.ClientSubject"
@@ -5218,7 +5223,7 @@
             },
             {
               "title": "Ctx.Secure",
-              "body": "Says if the client used `https`, directly or through a proxy that says so in `x-forwarded-proto`. Any\nclient can send that header, so trust the result only when there is such a proxy in front.\n\n### Example: Cookies that only travel encrypted\n\nIn production the cookie is marked as `Secure`; on your own computer, over `http`, it still works.\n\n```p21\nuse p21.server\n\nfunc remember(c: *server.Ctx, session: string) {\n    c.SetCookie(server.Cookie{ Name: \"session\", Value: session, HttpOnly: true, Secure: c.Secure() })\n}\n```",
+              "body": "Says if the client used `https`, directly or through a proxy that says so in `x-forwarded-proto`. Any\nclient can send that header, so trust the result only when there is such a proxy in front.\n\n### Example: Cookies that only travel encrypted\n\nIn production the cookie is marked as `Secure`; on your own computer, over `http`, it still works.\n\n```p21\nuse p21.server\n\nsrv := server.New()\nsrv.Get(\"/\", func(c: *server.Ctx) {\n    c.SetCookie(server.Cookie{ Name: \"session\", Value: \"s1\", HttpOnly: true, Secure: c.Secure() })\n    c.Text(200, \"\")\n})\nsrv.Listen(\"127.0.0.1\", 8080)\nsrv.ListenTLS(\"127.0.0.1\", 8081, \"cert.pem\", \"key.pem\")\nsrv.Run()\n```\n\n```sh\nopenssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 1 \\\n    -subj /CN=localhost -addext subjectAltName=DNS:localhost 2> openssl.log\np21c run main.p21 &\ncurl -s -i http://localhost:8080/ | tr -d '\\r' | grep -i '^set-cookie'\ncurl -s -i --cacert cert.pem https://localhost:8081/ | tr -d '\\r' | grep -i '^set-cookie'\n```\n\n```output\nset-cookie: session=s1; Path=/; HttpOnly; SameSite=Lax\nset-cookie: session=s1; Path=/; HttpOnly; Secure; SameSite=Lax\n```",
               "symbols": [
                 "Ctx.Secure"
               ]
@@ -5256,7 +5261,7 @@
             },
             {
               "title": "Route",
-              "body": "A route, as the server keeps it.\n\n- `Method` — the method; empty for all.\n- `Parts` — the parts of the path.\n- `H` — the function.\n- `Stream` — the function reads the data in pieces.\n\n### Example: What to use instead\n\n`Get`, `Post`, `Handle` and `Stream` create the routes. `Handle` accepts any method.\n\n```p21\nuse p21.server\n\nfunc routes(srv: *server.Server) {\n    srv.Handle(\"PATCH\", \"/users/:id\", func(c: *server.Ctx) { c.Text(200, \"changed \" + c.Param(\"id\")) })\n}\n```",
+              "body": "A route, as the server keeps it.\n\n- `Method` — the method; empty for all.\n- `Parts` — the parts of the path.\n- `H` — the function.\n- `Stream` — the function reads the data in pieces.\n\n### Example: What to use instead\n\n`Get`, `Post`, `Handle` and `Stream` create the routes. `Handle` accepts any method.\n\n```p21\nuse p21.server\n\nsrv := server.New()\nsrv.Handle(\"PATCH\", \"/users/:id\", func(c: *server.Ctx) { c.Text(200, \"changed \" + c.Param(\"id\")) })\nsrv.Listen(\"127.0.0.1\", 8080)\nsrv.Run()\n```\n\n```sh\np21c run main.p21 &\ncurl -s -w '\\n' -X PATCH localhost:8080/users/7\n```\n\n```output\nchanged 7\n```",
               "symbols": [
                 "Route"
               ]
@@ -5673,7 +5678,7 @@
             },
             {
               "title": "RandomInt",
-              "body": "A random integer from 0 to `max - 1`, each with the same chance.\n\n- `max` — the limit, above 0.\n\n### Example: A code to send by message\n\nSix digits, that nobody can guess from the ones before.\n\n```p21\nuse p21.crypto\n\ncode := \"\"\nfor (i := 0; i < 6; i++) { code += $\"%1\", crypto.RandomInt(10) }\n@\"your code is %code\"\n```",
+              "body": "A random integer from 0 to `max - 1`, each with the same chance.\n\n- `max` — the limit, above 0.\n\n### Example: A code to send by message\n\nSix digits, that nobody can guess from the ones before.\n\n```p21\nuse p21.crypto\n\ncode := \"\"\nfor (i := 0; i < 6; i++) { code += $\"%1\", crypto.RandomInt(10) }\n@len(code)\n@code\n```\n\n```sh\np21c run main.p21\n```\n\n```output\n6\n...\n```",
               "symbols": [
                 "RandomInt"
               ]
@@ -5695,7 +5700,7 @@
             },
             {
               "title": "PrivateKey, PublicKey",
-              "body": "A key. Its memory is not released by itself: call `Free`.\n\n### Example: Loading a key and releasing it\n\n`defer` releases the key however the function ends.\n\n```p21\nuse p21.crypto\nuse p21.io\n\nfunc sign(file: string, message: string) : u8[] {\n    key := crypto.ParsePrivateKey(io.ReadFile(file))\n    defer key.Free()\n    return crypto.Sign(\"sha256\", key, message#u8[])\n}\n```",
+              "body": "A key. Its memory is not released by itself: call `Free`.\n\n### Example: Loading a key and releasing it\n\n`defer` releases the key however the function ends.\n\n```p21\nuse p21.crypto\nuse p21.io\n\nfunc sign(file: string, message: string) : u8[] {\n    key := crypto.ParsePrivateKey(io.ReadFile(file))\n    defer key.Free()\n    return crypto.Sign(\"sha256\", key, message#u8[])\n}\n\nsignature := sign(\"key.pem\", \"pay 10 EUR\")\n@len(signature) > 0\n```\n\n```sh\nopenssl genpkey -quiet -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out key.pem\nopenssl pkey -in key.pem -pubout -out public.pem\np21c run main.p21\n```\n\n```output\ntrue\n```",
               "symbols": [
                 "PrivateKey",
                 "PublicKey"
@@ -5703,7 +5708,7 @@
             },
             {
               "title": "PrivateKey.Kind, PublicKey.Kind",
-              "body": "`RSA`, `EC` or `other`.\n\n### Example: Choosing the algorithm for a key\n\nThe names are the ones used by [p21.jwt](jwt.md).\n\n```p21\nuse p21.crypto\n\nfunc algorithm(key: crypto.PrivateKey) : string {\n    if (key.Kind() == \"RSA\") { return \"RS256\" }\n    if (key.Kind() == \"EC\" and key.Bits() == 256) { return \"ES256\" }\n    error(\"use an RSA key, or one of the curve P-256\", \"crypto\")\n}\n```",
+              "body": "`RSA`, `EC` or `other`.\n\n### Example: Choosing the algorithm for a key\n\nThe names are the ones used by [p21.jwt](jwt.md).\n\n```p21\nuse p21.crypto\nuse p21.io\n\nfunc algorithm(key: crypto.PrivateKey) : string {\n    if (key.Kind() == \"RSA\") { return \"RS256\" }\n    if (key.Kind() == \"EC\" and key.Bits() == 256) { return \"ES256\" }\n    error(\"use an RSA key, or one of the curve P-256\", \"crypto\")\n}\n\nfor (file in [\"ec.pem\", \"rsa.pem\", \"p384.pem\"]) {\n    name, err := algorithm(crypto.ParsePrivateKey(io.ReadFile(file)))\n    if (err != null) { @\"%file: %err.message\" } else { @\"%file: %name\" }\n}\n```\n\n```sh\nopenssl genpkey -quiet -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out ec.pem\nopenssl genpkey -quiet -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out rsa.pem\nopenssl genpkey -quiet -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out p384.pem\np21c run main.p21\n```\n\n```output\nec.pem: ES256\nrsa.pem: RS256\np384.pem: use an RSA key, or one of the curve P-256\n```",
               "symbols": [
                 "PrivateKey.Kind",
                 "PublicKey.Kind"
@@ -5711,7 +5716,7 @@
             },
             {
               "title": "PrivateKey.Bits, PublicKey.Bits",
-              "body": "The size of the key, in bits.\n\n### Example: Refusing keys that are too small\n\nRSA keys under 2048 bits are no longer safe.\n\n```p21\nuse p21.crypto\n\nfunc load(pem: string) : crypto.PublicKey {\n    key := crypto.ParsePublicKey(pem)\n    if (key.Kind() == \"RSA\" and key.Bits() < 2048) {\n        key.Free()\n        error(\"this RSA key is too small\", \"crypto\")\n    }\n    return key\n}\n```",
+              "body": "The size of the key, in bits.\n\n### Example: Refusing keys that are too small\n\nRSA keys under 2048 bits are no longer safe.\n\n```p21\nuse p21.crypto\nuse p21.io\n\nfunc load(pem: string) : crypto.PublicKey {\n    key := crypto.ParsePublicKey(pem)\n    if (key.Kind() == \"RSA\" and key.Bits() < 2048) {\n        key.Free()\n        error(\"this RSA key is too small\", \"crypto\")\n    }\n    return key\n}\n\nfor (file in [\"old.pem\", \"new.pem\"]) {\n    key, err := load(io.ReadFile(file))\n    if (err != null) { @\"%file: %err.message\" } else { @\"%file: %1 bits\", key.Bits() }\n}\n```\n\n```sh\nfor size in 1024 2048; do openssl genpkey -quiet -algorithm RSA -pkeyopt rsa_keygen_bits:$size -out $size.pem; done\nopenssl pkey -in 1024.pem -pubout -out old.pem\nopenssl pkey -in 2048.pem -pubout -out new.pem\np21c run main.p21\n```\n\n```output\nold.pem: this RSA key is too small\nnew.pem: 2048 bits\n```",
               "symbols": [
                 "PrivateKey.Bits",
                 "PublicKey.Bits"
@@ -5734,14 +5739,14 @@
             },
             {
               "title": "Verify",
-              "body": "Says if a signature was made with the private key that matches this public one.\n\n- `alg` — the hash algorithm.\n- `key` — the public key.\n- `data` — the data.\n- `sig` — the signature.\n\n```p21\nuse p21.crypto\nuse p21.io\n\nfunc signed(file: string, data: u8[]) : u8[] {\n    key := crypto.ParsePrivateKey(io.ReadFile(file))\n    defer key.Free()\n    return crypto.Sign(\"sha256\", key, data)\n}\n\nfunc authentic(file: string, data: u8[], signature: u8[]) : bool {\n    key := crypto.ParsePublicKey(io.ReadFile(file))\n    defer key.Free()\n    return crypto.Verify(\"sha256\", key, data, signature)\n}\n```",
+              "body": "Says if a signature was made with the private key that matches this public one.\n\n- `alg` — the hash algorithm.\n- `key` — the public key.\n- `data` — the data.\n- `sig` — the signature.\n\n```p21\nuse p21.crypto\nuse p21.io\n\nfunc signed(file: string, data: u8[]) : u8[] {\n    key := crypto.ParsePrivateKey(io.ReadFile(file))\n    defer key.Free()\n    return crypto.Sign(\"sha256\", key, data)\n}\n\nfunc authentic(file: string, data: u8[], signature: u8[]) : bool {\n    key := crypto.ParsePublicKey(io.ReadFile(file))\n    defer key.Free()\n    return crypto.Verify(\"sha256\", key, data, signature)\n}\n\nmessage := \"pay 10 EUR\"#u8[]\nsignature := signed(\"key.pem\", message)\n@authentic(\"public.pem\", message, signature)\n@authentic(\"public.pem\", \"pay 99 EUR\"#u8[], signature)\n```\n\n```sh\nopenssl genpkey -quiet -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out key.pem\nopenssl pkey -in key.pem -pubout -out public.pem\np21c run main.p21\n```\n\n```output\ntrue\nfalse\n```",
               "symbols": [
                 "Verify"
               ]
             },
             {
               "title": "ECDSAToRaw, RawToECDSA",
-              "body": "Convert the signature of an elliptic curve between DER and the two numbers side by side, which is the\nformat of [JWT](jwt.md).\n\n- `der` — the signature in DER.\n- `size` — how many bytes each number has: 32 for P-256.\n- `raw` — the two numbers.\n\n### Example: A signature in the format of JWT\n\n`Sign` gives DER, and tokens use the two numbers side by side.\n\n```p21\nuse p21.crypto\n\nfunc sign_raw(key: crypto.PrivateKey, data: u8[]) : u8[] {\n    return crypto.ECDSAToRaw(crypto.Sign(\"sha256\", key, data), 32)\n}\n\nfunc verify_raw(key: crypto.PublicKey, data: u8[], raw: u8[]) : bool {\n    return crypto.Verify(\"sha256\", key, data, crypto.RawToECDSA(raw))\n}\n```",
+              "body": "Convert the signature of an elliptic curve between DER and the two numbers side by side, which is the\nformat of [JWT](jwt.md).\n\n- `der` — the signature in DER.\n- `size` — how many bytes each number has: 32 for P-256.\n- `raw` — the two numbers.\n\n### Example: A signature in the format of JWT\n\n`Sign` gives DER, and tokens use the two numbers side by side.\n\n```p21\nuse p21.crypto\nuse p21.io\n\nfunc sign_raw(key: crypto.PrivateKey, data: u8[]) : u8[] {\n    return crypto.ECDSAToRaw(crypto.Sign(\"sha256\", key, data), 32)\n}\n\nfunc verify_raw(key: crypto.PublicKey, data: u8[], raw: u8[]) : bool {\n    return crypto.Verify(\"sha256\", key, data, crypto.RawToECDSA(raw))\n}\n\nraw := sign_raw(crypto.ParsePrivateKey(io.ReadFile(\"key.pem\")), \"hello\"#u8[])\n@len(raw)\n@verify_raw(crypto.ParsePublicKey(io.ReadFile(\"public.pem\")), \"hello\"#u8[], raw)\n```\n\n```sh\nopenssl genpkey -quiet -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out key.pem\nopenssl pkey -in key.pem -pubout -out public.pem\np21c run main.p21\n```\n\n```output\n64\ntrue\n```",
               "symbols": [
                 "ECDSAToRaw",
                 "RawToECDSA"
@@ -5749,7 +5754,7 @@
             },
             {
               "title": "Version",
-              "body": "The version of OpenSSL in use.\n\n### Example: Saying which OpenSSL is in use\n\nUseful in the first message of a server, and when asking for help.\n\n```p21\nuse p21.crypto\n\n@crypto.Version()\n```",
+              "body": "The version of OpenSSL in use.\n\n### Example: Saying which OpenSSL is in use\n\nUseful in the first message of a server, and when asking for help.\n\n```p21\nuse p21.crypto\n\n@crypto.Version()\n```\n\n```sh\np21c run main.p21\n```\n\n```output\nOpenSSL ...\n```",
               "symbols": [
                 "Version"
               ]
@@ -6018,14 +6023,14 @@
             },
             {
               "title": "SignKey",
-              "body": "Creates a token with a private key. Others can check it with the public key, without being able to\ncreate tokens.\n\n- `claims` — the content, a JSON object.\n- `alg` — `RS256`, `RS384`, `RS512`, `ES256`, `ES384` or `ES512`.\n- `key` — the key, from [crypto.ParsePrivateKey](crypto.md#parseprivatekey-parsepublickey). It must be RSA for\n  `RS`, and of the matching curve for `ES`.\n\n### Example: Tokens that others can check\n\nOnly this program has the private key. Publish the public one.\n\n```p21\nuse p21.crypto\nuse p21.io\nuse p21.json\nuse p21.jwt\nuse p21.time\n\nfunc issue(user: string) : string {\n    key := crypto.ParsePrivateKey(io.ReadFile(\"key.pem\"))\n    defer key.Free()\n    claims := json.Object()\n    claims.Set(\"sub\", json.Str(user))\n    claims.Set(\"exp\", json.Int(time.NowMs() / 1000 + 900))\n    return jwt.SignKey(claims, \"ES256\", key)\n}\n```",
+              "body": "Creates a token with a private key. Others can check it with the public key, without being able to\ncreate tokens.\n\n- `claims` — the content, a JSON object.\n- `alg` — `RS256`, `RS384`, `RS512`, `ES256`, `ES384` or `ES512`.\n- `key` — the key, from [crypto.ParsePrivateKey](crypto.md#parseprivatekey-parsepublickey). It must be RSA for\n  `RS`, and of the matching curve for `ES`.\n\n### Example: Tokens that others can check\n\nOnly this program has the private key. Publish the public one.\n\n```p21\nuse p21.crypto\nuse p21.io\nuse p21.json\nuse p21.jwt\nuse p21.time\n\nfunc issue(user: string) : string {\n    key := crypto.ParsePrivateKey(io.ReadFile(\"key.pem\"))\n    defer key.Free()\n    claims := json.Object()\n    claims.Set(\"sub\", json.Str(user))\n    claims.Set(\"exp\", json.Int(time.NowMs() / 1000 + 900))\n    return jwt.SignKey(claims, \"ES256\", key)\n}\n\ntoken := issue(\"brigitte\")\n@jwt.Decode(token).Get(\"sub\").Str()\n```\n\n```sh\nopenssl genpkey -quiet -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out key.pem\nopenssl pkey -in key.pem -pubout -out public.pem\np21c run main.p21\n```\n\n```output\nbrigitte\n```",
               "symbols": [
                 "SignKey"
               ]
             },
             {
               "title": "VerifyKey",
-              "body": "Checks a token made with `SignKey`, in the same way as `Verify`.\n\n- `token` — the token.\n- `alg` — the algorithm to accept.\n- `key` — the public key.\n\n### Example: Accepting a token made by another program\n\nChoose the algorithm yourself, never the one written in the token.\n\n```p21\nuse p21.crypto\nuse p21.io\nuse p21.jwt\n\nfunc user_of(token: string) : string {\n    key := crypto.ParsePublicKey(io.ReadFile(\"public.pem\"))\n    defer key.Free()\n    claims, err := jwt.VerifyKey(token, \"ES256\", key)\n    if (err != null) { return \"\" }\n    return claims.Get(\"sub\").Str()\n}\n```",
+              "body": "Checks a token made with `SignKey`, in the same way as `Verify`.\n\n- `token` — the token.\n- `alg` — the algorithm to accept.\n- `key` — the public key.\n\n### Example: Accepting a token made by another program\n\nChoose the algorithm yourself, never the one written in the token.\n\n```p21\nuse p21.crypto\nuse p21.io\nuse p21.json\nuse p21.jwt\nuse p21.time\n\nfunc user_of(token: string) : string {\n    key := crypto.ParsePublicKey(io.ReadFile(\"public.pem\"))\n    defer key.Free()\n    claims, err := jwt.VerifyKey(token, \"ES256\", key)\n    if (err != null) { return \"nobody: \" + err.message }\n    return claims.Get(\"sub\").Str()\n}\n\nclaims := json.Object()\nclaims.Set(\"sub\", json.Str(\"nuno\"))\nclaims.Set(\"exp\", json.Int(time.NowMs() / 1000 + 900))\n@user_of(jwt.SignKey(claims, \"ES256\", crypto.ParsePrivateKey(io.ReadFile(\"key.pem\"))))\n@user_of(jwt.Sign(claims, \"HS256\", \"another secret\"#u8[]))\n```\n\n```sh\nopenssl genpkey -quiet -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out key.pem\nopenssl pkey -in key.pem -pubout -out public.pem\np21c run main.p21\n```\n\n```output\nnuno\nnobody: unexpected algorithm \"HS256\" (expected ES256)\n```",
               "symbols": [
                 "VerifyKey"
               ]
