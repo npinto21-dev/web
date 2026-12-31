@@ -150,7 +150,7 @@
       "sections": [
         {
           "title": "Logger",
-          "body": "A middleware that writes one line per request, such as `GET /items 200 3ms`.\n\n- `log` — receives the line.\n\n### Example: The requests in the terminal\n\nGive it any function that receives text. Here, `@` writes it.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    app := web.New()\n    app.Use(web.Logger(func(line: string) { @line }))\n    app.Get(\"/items\", func(c: *server.Ctx) { c.Text(200, \"pen, ink\") })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\np21c run main.p21 > app.log &\ncurl -s -o /dev/null localhost:8080/items\ncurl -s -o /dev/null localhost:8080/nothing\ngrep GET app.log\n```\n\n```output\nGET /items 200 0ms\nGET /nothing 404 0ms\n```",
+          "body": "A middleware that writes one line per request, such as `GET /items 200 3ms`.\n\n- `log` — receives the line.\n\n### Example: The requests in the terminal\n\nGive it any function that receives text. Here, `@` writes it.\n\n```p21\nuse p21.server\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    app := web.New()\n    app.Use(web.Logger(func(line: string) { @line }))\n    app.Get(\"/items\", func(c: *server.Ctx) { c.Text(200, \"pen, ink\") })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```\n\n```sh\np21c run main.p21 > app.log &\ncurl -s -o /dev/null localhost:8080/items\ncurl -s -o /dev/null localhost:8080/nothing\nsleep 1\ngrep GET app.log\n```\n\n```output\nGET /items 200 ...ms\nGET /nothing 404 ...ms\n```",
           "symbols": [
             "Logger"
           ]

@@ -26,5 +26,5 @@ microservice, with tokens and telemetry, see the package `micro`.
 
 ## Example
 
-[`examples/reference`](examples/reference) is a complete site made with this package: the reference of the
-language, with templates, static files, search, caching and security headers.
+The site of the language reference is made with this package. It is in the repository of Pinto21, in
+`docs/site`, with templates, static files, search, caching and security headers.

@@ -694,12 +694,13 @@ func main() {
 p21c run main.p21 > app.log &
 curl -s -o /dev/null localhost:8080/items
 curl -s -o /dev/null localhost:8080/nothing
+sleep 1
 grep GET app.log
 ```
 
 ```output
-GET /items 200 0ms
-GET /nothing 404 0ms
+GET /items 200 ...ms
+GET /nothing 404 ...ms
 ```
 
 ### CORS
