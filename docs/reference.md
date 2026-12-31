@@ -29,7 +29,7 @@ func main() {
     app.Static("/public", "public")
     app.Get("/", func(c: *server.Ctx) {
         data := json.Object()
-        data.Set("name", json.Str("Ana"))
+        data.Set("name", json.Str("Brigitte"))
         c.HTML(200, views.Render("home", data))
     })
     app.Listen("127.0.0.1", 8080)

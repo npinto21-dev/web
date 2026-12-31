@@ -26,7 +26,7 @@
       "sections": [
         {
           "title": "",
-          "body": "`web` adds to `p21.server` what a web application needs. Handlers keep receiving the\n`server.Ctx` of the standard library.\n\nAdd the import, then run `p21c mod tidy .` to download the package and pin its\nversion in `p21.lock`.\n\n```p21\nuse p21.server\nuse p21.json\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    views := web.Views(\"views\")\n    app := web.New()\n    app.Use(web.Logger(func(line: string) { @line }))\n    app.Static(\"/public\", \"public\")\n    app.Get(\"/\", func(c: *server.Ctx) {\n        data := json.Object()\n        data.Set(\"name\", json.Str(\"Ana\"))\n        c.HTML(200, views.Render(\"home\", data))\n    })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```",
+          "body": "`web` adds to `p21.server` what a web application needs. Handlers keep receiving the\n`server.Ctx` of the standard library.\n\nAdd the import, then run `p21c mod tidy .` to download the package and pin its\nversion in `p21.lock`.\n\n```p21\nuse p21.server\nuse p21.json\nuse p21@npinto21-dev/web@v0\n\nfunc main() {\n    views := web.Views(\"views\")\n    app := web.New()\n    app.Use(web.Logger(func(line: string) { @line }))\n    app.Static(\"/public\", \"public\")\n    app.Get(\"/\", func(c: *server.Ctx) {\n        data := json.Object()\n        data.Set(\"name\", json.Str(\"Brigitte\"))\n        c.HTML(200, views.Render(\"home\", data))\n    })\n    app.Listen(\"127.0.0.1\", 8080)\n    app.Run()\n}\n```",
           "symbols": []
         },
         {

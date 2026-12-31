@@ -24,7 +24,7 @@ for (c in [Conta{ Nome: "Banco 'A'", Saldo: 1234.50m }, Conta{ Nome: "Poupança"
 dados.Set("contas", lista)
 dados.Set("extra", json.Str("<b>ok</b>"))
 u := json.Object()
-u.Set("nome", json.Str("ana"))
+u.Set("nome", json.Str("brigitte"))
 dados.Set("user", u)
 @views.RenderNodes(tpl, dados)
 vazio := json.Object()
@@ -42,7 +42,7 @@ io.WriteFile(path.Join(dir, id + "conta.html"), "<h1>{{nome}}</h1>")
 pages := web.Views(dir)
 page := json.Object()
 page.Set("titulo", json.Str("A & B"))
-page.Set("nome", json.Str("<Ana>"))
+page.Set("nome", json.Str("<Brigitte>"))
 @pages.Render(id + "conta", page)
 pages.Layout = id + "base"
 @pages.Render(id + "conta", page)
@@ -97,8 +97,8 @@ r0 := cl.Do("GET", base + "/app", nf, [])
 js : map[string]string = {"accept": "application/json"}
 @"no session json: %1", cl.Do("GET", base + "/app/api/contas/1", js, []).Status
 form : map[string]string = {"content-type": "application/x-www-form-urlencoded"}
-@"wrong password: %1", cl.Do("POST", base + "/login", form, "user=ana&password=errada"#u8[]).Status
-lr := cl.Do("POST", base + "/login", form, "user=ana&password=certa"#u8[])
+@"wrong password: %1", cl.Do("POST", base + "/login", form, "user=brigitte&password=errada"#u8[]).Status
+lr := cl.Do("POST", base + "/login", form, "user=brigitte&password=certa"#u8[])
 ck := str.Split(lr.Header("set-cookie"), ";")[0]
 @"login: %1 -> %2 httponly=%3", lr.Status, lr.Header("location"), str.Contains(lr.Header("set-cookie"), "HttpOnly")
 withc : map[string]string = {"cookie": ck}

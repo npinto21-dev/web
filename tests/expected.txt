@@ -1,10 +1,10 @@
-<h1>&lt;Contas&gt; &amp; &quot;saldos&quot;</h1><li>Banco &#39;A&#39;: 1234.50€</li><li>Poupança: 10€</li><b>ok</b>|ana|
+<h1>&lt;Contas&gt; &amp; &quot;saldos&quot;</h1><li>Banco &#39;A&#39;: 1234.50€</li><li>Poupança: 10€</li><b>ok</b>|brigitte|
 <h1></h1><p>sem contas</p>||
 bad template: unclosed section {{#a}}
 missing view: true
-<h1>&lt;Ana&gt;</h1>
-<title>A &amp; B</title><main><h1>&lt;Ana&gt;</h1></main>
-<h1>&lt;Ana&gt;</h1>
+<h1>&lt;Brigitte&gt;</h1>
+<title>A &amp; B</title><main><h1>&lt;Brigitte&gt;</h1></main>
+<h1>&lt;Brigitte&gt;</h1>
 missing layout: true
 root: início cors=https://app.exemplo
 preflight: 204 GET, POST, PUT, PATCH, DELETE, OPTIONS
@@ -12,8 +12,8 @@ no session: 303 -> /login
 no session json: 401
 wrong password: 403
 login: 303 -> /app httponly=true
-app: olá ana
-api: conta 7 de ana x-api=1
+app: olá brigitte
+api: conta 7 de brigitte x-api=1
 forged: 303
 logout: 303 true
 logs: true first=GET / 200
