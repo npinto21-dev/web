@@ -87,7 +87,7 @@ const search = async () => {
 
 const open = () => { if (!dialog.open) dialog.showModal(); input.select(); };
 $("[data-search]").addEventListener("click", (e) => { e.preventDefault(); open(); });
-$("[data-close]").addEventListener("click", () => dialog.close());
+$("[data-close]", dialog).addEventListener("click", () => dialog.close());
 dialog.addEventListener("click", (e) => { if (e.target === dialog || e.target.closest(".results a")) dialog.close(); });
 input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(search, 120); });
 dialog.addEventListener("keydown", (e) => {
@@ -108,3 +108,22 @@ document.addEventListener("keydown", (e) => {
 const side = $(".side");
 const here = side && $("[aria-current]", side);
 if (here && here.offsetTop + here.offsetHeight > side.clientHeight) side.scrollTop = here.offsetTop - side.clientHeight / 2;
+
+const shown = $("dialog.window");
+let example;
+for (const details of $$("details.example")) {
+  $("summary", details).setAttribute("aria-haspopup", "dialog");
+  $("summary", details).addEventListener("click", (e) => {
+    e.preventDefault();
+    example = details;
+    const section = $("h2", details.closest("section"))?.firstChild.textContent.trim() ?? "";
+    $("header p", shown).textContent = section;
+    $("h2", shown).textContent = $("summary", details).textContent.replace(/^Example: /, "");
+    $(".text", shown).append(details.lastElementChild);
+    shown.showModal();
+    shown.scrollTop = 0;
+  });
+}
+$("[data-close]", shown).addEventListener("click", () => shown.close());
+shown.addEventListener("click", (e) => { if (e.target === shown || e.target.closest("a")) shown.close(); });
+shown.addEventListener("close", () => example.append($(".text", shown).firstElementChild));

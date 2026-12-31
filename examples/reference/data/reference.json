@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "version": "1.8",
+  "version": "1.9",
   "parts": [
     {
       "id": "language",
@@ -551,14 +551,14 @@
             },
             {
               "title": "Exists",
-              "body": "Says if there is a file or a folder with this path.\n\n- `path` — the file or folder.",
+              "body": "Says if there is a file or a folder with this path.\n\n- `path` — the file or folder.\n\n### Example: Reading a file only if it is there\n\nA file that is missing is not a problem here: the program goes on with the usual value.\n\n```p21\nuse p21.io\n\nfunc theme(file: string) : string {\n    if (not io.Exists(file)) { return \"light\" }\n    return io.ReadFile(file)\n}\n\n@theme(\"no-such-file.txt\")\n```\n\n```output\nlight\n```",
               "symbols": [
                 "Exists"
               ]
             },
             {
               "title": "FileInfo",
-              "body": "What the system knows about a file.\n\n- `Size` — the size in bytes.\n- `ModTime` — when it was last changed, in seconds since 1970 (UTC).\n- `IsDir` — true for a folder.",
+              "body": "What the system knows about a file.\n\n- `Size` — the size in bytes.\n- `ModTime` — when it was last changed, in seconds since 1970 (UTC).\n- `IsDir` — true for a folder.\n\n### Example: The size of a file, and whether a path is a folder\n\n`Stat` gives a `FileInfo`.\n\n```p21\nuse p21.io\n\nfolder := io.TempDir()\nio.WriteFile(folder + \"/notes.txt\", \"milk\\n\")\n\ninfo := io.Stat(folder + \"/notes.txt\")\n@\"%info.Size bytes, folder: %info.IsDir\"\n@io.Stat(folder).IsDir\nio.RemoveAll(folder)\n```\n\n```output\n5 bytes, folder: false\ntrue\n```",
               "symbols": [
                 "FileInfo"
               ]
@@ -579,7 +579,7 @@
             },
             {
               "title": "File",
-              "body": "A file opened with `Open`.\n\n- `Fd` — the number the system gave to the open file.",
+              "body": "A file opened with `Open`.\n\n- `Fd` — the number the system gave to the open file.\n\n### Example: Reading only a part of a large file\n\n`Open` gives a `File`, and `ReadAt` reads from any position.\n\n```p21\nuse p21.io\n\nfolder := io.TempDir()\nio.WriteFile(folder + \"/data.txt\", \"0123456789\")\n\nfile := io.Open(folder + \"/data.txt\")\n@file.ReadAt(4, 3)#string\n@\"%1 bytes after the end\", len(file.ReadAt(10, 3))\nfile.Close()\nio.RemoveAll(folder)\n```\n\n```output\n456\n0 bytes after the end\n```",
               "symbols": [
                 "File"
               ]
@@ -600,14 +600,14 @@
             },
             {
               "title": "ReadDir",
-              "body": "The names in a folder, in alphabetical order, without the path.\n\n- `path` — the folder.",
+              "body": "The names in a folder, in alphabetical order, without the path.\n\n- `path` — the folder.\n\n### Example: The files with a certain ending\n\nThe names come without the folder: join them to open the files.\n\n```p21\nuse p21.io\nuse p21.path\n\nfolder := io.TempDir()\nio.WriteFile(folder + \"/b.txt\", \"2\")\nio.WriteFile(folder + \"/a.txt\", \"1\")\nio.WriteFile(folder + \"/photo.png\", \"\")\n\nfor (name in io.ReadDir(folder)) {\n    if (path.Ext(name) == \".txt\") { @\"%name: %1\", io.ReadFile(path.Join(folder, name)) }\n}\nio.RemoveAll(folder)\n```\n\n```output\na.txt: 1\nb.txt: 2\n```",
               "symbols": [
                 "ReadDir"
               ]
             },
             {
               "title": "MakeDir",
-              "body": "Creates a folder, and those above it that are missing. If it already exists, nothing happens.\n\n- `path` — the folder.",
+              "body": "Creates a folder, and those above it that are missing. If it already exists, nothing happens.\n\n- `path` — the folder.\n\n### Example: Creating a folder before writing in it\n\n`WriteFile` does not create folders. `MakeDir` creates all that are missing, and does no harm if they exist.\n\n```p21\nuse p21.io\n\nfolder := io.TempDir()\nio.MakeDir(folder + \"/reports/2026\")\nio.MakeDir(folder + \"/reports/2026\")\nio.WriteFile(folder + \"/reports/2026/march.txt\", \"ready\")\n@io.ReadDir(folder + \"/reports\")\nio.RemoveAll(folder)\n```\n\n```output\n[\"2026\"]\n```",
               "symbols": [
                 "MakeDir"
               ]
@@ -621,7 +621,7 @@
             },
             {
               "title": "Remove",
-              "body": "Removes a file, or an empty folder.\n\n- `path` — the file or folder.",
+              "body": "Removes a file, or an empty folder.\n\n- `path` — the file or folder.\n\n### Example: Removing a file that may not exist\n\nCapture the error when it does not matter that the file was already gone.\n\n```p21\nuse p21.io\n\nfolder := io.TempDir()\nio.WriteFile(folder + \"/old.txt\", \"\")\nio.Remove(folder + \"/old.txt\")\n@io.Exists(folder + \"/old.txt\")\n\n_, err := io.Remove(folder + \"/old.txt\")\n@err.kind\nio.RemoveAll(folder)\n```\n\n```output\nfalse\nio\n```",
               "symbols": [
                 "Remove"
               ]
@@ -635,7 +635,7 @@
             },
             {
               "title": "ReadLine",
-              "body": "Reads a line typed in the terminal, or sent to the program, without the line break. At the\nend of the input it gives an empty text, the same as for an empty line.",
+              "body": "Reads a line typed in the terminal, or sent to the program, without the line break. At the\nend of the input it gives an empty text, the same as for an empty line.\n\n### Example: Asking a question in the terminal\n\nThe question ends with `\\`, so that the answer is typed on the same line.\n\n```p21\nuse p21.io\n\n@\"Your name: \"\\\nname := io.ReadLine()\n@\"Hello, %name\"\n```",
               "symbols": [
                 "ReadLine"
               ]
@@ -875,7 +875,7 @@
             },
             {
               "title": "IsAbs",
-              "body": "Says if the path starts at the root, `/`.\n\n- `p` — the path.",
+              "body": "Says if the path starts at the root, `/`.\n\n- `p` — the path.\n\n### Example: Accepting both kinds of path\n\nA path that does not start at the root is joined to a folder chosen by the program.\n\n```p21\nuse p21.path\n\nfunc locate(file: string) : string {\n    if (path.IsAbs(file)) { return file }\n    return path.Join(\"/etc/shop\", file)\n}\n\n@locate(\"prices.txt\")\n@locate(\"/tmp/prices.txt\")\n```\n\n```output\n/etc/shop/prices.txt\n/tmp/prices.txt\n```",
               "symbols": [
                 "IsAbs"
               ]
@@ -954,7 +954,7 @@
             },
             {
               "title": "Contains, StartsWith, EndsWith",
-              "body": "Say if a text has another one inside, at the start or at the end.\n\n- `s` — the text.\n- `sub`, `prefix`, `suffix` — what to look for.",
+              "body": "Say if a text has another one inside, at the start or at the end.\n\n- `s` — the text.\n- `sub`, `prefix`, `suffix` — what to look for.\n\n### Example: Choosing what to do with a text\n\nAll of them tell uppercase from lowercase. Use `Lower` first when that does not matter.\n\n```p21\nuse p21.str\n\naddress := \"https://example.com/Photo.PNG\"\n@str.StartsWith(address, \"https://\")\n@str.Contains(address, \"example\")\n@str.EndsWith(address, \".png\")\n@str.EndsWith(str.Lower(address), \".png\")\n```\n\n```output\ntrue\ntrue\nfalse\ntrue\n```",
               "symbols": [
                 "Contains",
                 "StartsWith",
@@ -984,7 +984,7 @@
             },
             {
               "title": "Join",
-              "body": "One text with all the parts and a separator between them. To build a long text from many pieces,\nadding them to an array and joining at the end is faster than using `+`.\n\n- `parts` — the texts.\n- `sep` — the separator.",
+              "body": "One text with all the parts and a separator between them. To build a long text from many pieces,\nadding them to an array and joining at the end is faster than using `+`.\n\n- `parts` — the texts.\n- `sep` — the separator.\n\n### Example: A list with commas\n\nThere is no separator after the last one.\n\n```p21\nuse p21.str\n\nnames := [\"Ana\", \"Rui\", \"Eva\"]\n@str.Join(names, \", \")\n\nlines : string[] = []\nfor (i, name in names) { lines.push($\"%1. %name\", i + 1) }\n@str.Join(lines, \"\\n\")\n```\n\n```output\nAna, Rui, Eva\n1. Ana\n2. Rui\n3. Eva\n```",
               "symbols": [
                 "Join"
               ]
@@ -1013,7 +1013,7 @@
             },
             {
               "title": "Repeat",
-              "body": "A text repeated several times.\n\n- `s` — the text.\n- `n` — how many times.",
+              "body": "A text repeated several times.\n\n- `s` — the text.\n- `n` — how many times.\n\n### Example: Aligning columns\n\nThe spaces that are missing are the width of the column minus the length of the text.\n\n```p21\nuse p21.str\n\nfunc row(name: string, price: string) : string {\n    return name + str.Repeat(\".\", 14 - len(name) - len(price)) + price\n}\n\n@row(\"tea\", \"2.50\")\n@row(\"coffee\", \"11.00\")\n```\n\n```output\ntea.......2.50\ncoffee...11.00\n```",
               "symbols": [
                 "Repeat"
               ]
@@ -1196,7 +1196,7 @@
             },
             {
               "title": "Join",
-              "body": "The bytes of many arrays in one. It copies once, so it is faster than several `Concat`.\n\n- `parts` — the arrays, in order.",
+              "body": "The bytes of many arrays in one. It copies once, so it is faster than several `Concat`.\n\n- `parts` — the arrays, in order.\n\n### Example: Joining a header and its data\n\nAll the pieces are copied to one new array.\n\n```p21\nuse p21.bytes\n\nmessage := bytes.Join([\"size=3;\"#u8[], \"abc\"#u8[], \";end\"#u8[]])\n@message#string\n```\n\n```output\nsize=3;abc;end\n```",
               "symbols": [
                 "Join"
               ]
@@ -1210,28 +1210,28 @@
             },
             {
               "title": "Equal",
-              "body": "Says if two arrays have the same bytes. To compare secrets, use\n[crypto.Equal](crypto.md#equal).\n\n- `a`, `b` — the bytes.",
+              "body": "Says if two arrays have the same bytes. To compare secrets, use\n[crypto.Equal](crypto.md#equal).\n\n- `a`, `b` — the bytes.\n\n### Example: Checking how a file starts\n\nMany formats start with the same bytes. A PNG image has these four.\n\n```p21\nuse p21.bytes\n\nconst _PNG : u8[] = [137, 80, 78, 71]\n\nfunc is_png(data: u8[]) : bool {\n    return len(data) >= 4 and bytes.Equal(bytes.Slice(data, 0, 4), _PNG)\n}\n\n@is_png([137, 80, 78, 71, 13, 10])\n@is_png(\"GIF89a\"#u8[])\n```\n\n```output\ntrue\nfalse\n```",
               "symbols": [
                 "Equal"
               ]
             },
             {
               "title": "ValidUTF8",
-              "body": "Says if the bytes are correct UTF-8, which means that turning them into text loses nothing.\n\n- `b` — the bytes.",
+              "body": "Says if the bytes are correct UTF-8, which means that turning them into text loses nothing.\n\n- `b` — the bytes.\n\n### Example: Text or something else\n\nCheck before converting, when the data comes from outside.\n\n```p21\nuse p21.bytes\n\nfunc describe(data: u8[]) : string {\n    if (bytes.ValidUTF8(data)) { return \"text: \" + data#string }\n    return $\"%1 bytes that are not text\", len(data)\n}\n\n@describe(\"olá\"#u8[])\n@describe([255, 254, 0])\n```\n\n```output\ntext: olá\n3 bytes that are not text\n```",
               "symbols": [
                 "ValidUTF8"
               ]
             },
             {
               "title": "FromPtr",
-              "body": "Copies memory received from [C](../language/c.md) to an array.\n\n- `p` — the address.\n- `n` — how many bytes.",
+              "body": "Copies memory received from [C](../language/c.md) to an array.\n\n- `p` — the address.\n- `n` — how many bytes.\n\n### Example: Copying memory before releasing it\n\nThe copy belongs to the program, so the memory can be released.\n\n```p21\nuse p21.bytes\n\nextern \"C\" func memset(p: *u8, value: i32, count: u64) : *void\n\nblock := alloc(u8, 3)\nmemset(block, 65, 3)\ncopy := bytes.FromPtr(block, 3)\nfree(block)\n@copy#string\n```\n\n```output\nAAA\n```",
               "symbols": [
                 "FromPtr"
               ]
             },
             {
               "title": "ToPtr",
-              "body": "Copies the bytes to new memory, to give to C, with a zero after them. Release it with `free`.\n\n- `b` — the bytes.",
+              "body": "Copies the bytes to new memory, to give to C, with a zero after them. Release it with `free`.\n\n- `b` — the bytes.\n\n### Example: Giving bytes to a C function\n\nThe memory is new, and it is yours to release.\n\n```p21\nuse p21.bytes\n\nextern \"C\" func strlen(s: *u8) : int\n\ntext := bytes.ToPtr(\"four\"#u8[])\n@strlen(text)\nfree(text)\n```\n\n```output\n4\n```",
               "symbols": [
                 "ToPtr"
               ]
@@ -1456,7 +1456,7 @@
             },
             {
               "title": "Exp, Log",
-              "body": "`Exp` is `E` raised to a power, and `Log` the opposite: the natural logarithm.\n\n- `x` — the number.",
+              "body": "`Exp` is `E` raised to a power, and `Log` the opposite: the natural logarithm.\n\n- `x` — the number.\n\n### Example: How long money takes to double\n\nWith an interest of 5% a year, the answer comes from two logarithms.\n\n```p21\nuse p21.math\n\n@math.Exp(0)\n@math.Log(math.E)\nyears := math.Log(2) / math.Log(1.05)\n@\"%1 years\", math.Ceil(years)#int\n```\n\n```output\n1\n1\n15 years\n```",
               "symbols": [
                 "Exp",
                 "Log"
@@ -1473,7 +1473,7 @@
             },
             {
               "title": "Atan2",
-              "body": "The angle, in radians, of the direction from the origin to a point, between `-PI` and `PI`.\n\n- `y`, `x` — the point; `y` comes first.",
+              "body": "The angle, in radians, of the direction from the origin to a point, between `-PI` and `PI`.\n\n- `y`, `x` — the point; `y` comes first.\n\n### Example: The direction of a point, in degrees\n\nMultiply by `180 / PI` to turn radians into degrees.\n\n```p21\nuse p21.math\n\nfunc degrees(x: f64, y: f64) : int { return math.Round(math.Atan2(y, x) * 180 / math.PI)#int }\n\n@degrees(1, 0)\n@degrees(0, 1)\n@degrees(-1, 0)\n@degrees(1, -1)\n```\n\n```output\n0\n90\n180\n-45\n```",
               "symbols": [
                 "Atan2"
               ]
@@ -1489,7 +1489,7 @@
             },
             {
               "title": "Abs, AbsInt",
-              "body": "The number without its sign, for `f64` and for `int`.\n\n- `x` — the number.",
+              "body": "The number without its sign, for `f64` and for `int`.\n\n- `x` — the number.\n\n### Example: The distance between two numbers\n\nThe order of the subtraction stops being important.\n\n```p21\nuse p21.math\n\n@math.Abs(2.5 - 4)\n@math.AbsInt(3 - 10)\n```\n\n```output\n1.5\n7\n```",
               "symbols": [
                 "Abs",
                 "AbsInt"
@@ -1650,14 +1650,14 @@
             {
               "name": "PI",
               "kind": "const",
-              "signature": "const PI : f64",
+              "signature": "const PI := 3.141592653589793",
               "members": [],
               "topic": "math"
             },
             {
               "name": "E",
               "kind": "const",
-              "signature": "const E : f64",
+              "signature": "const E := 2.718281828459045",
               "members": [],
               "topic": "math"
             }
@@ -1696,14 +1696,14 @@
             },
             {
               "title": "Abs",
-              "body": "The number without its sign.\n\n- `d` — the number.",
+              "body": "The number without its sign.\n\n- `d` — the number.\n\n### Example: Checking a difference between two amounts\n\nA difference of one cent, up or down, is accepted.\n\n```p21\nuse p21.dec\n\nfunc matches(paid: decimal, due: decimal) : bool { return dec.Abs(paid - due) <= 0.01m }\n\n@matches(19.99m, 20.00m)\n@matches(19.90m, 20.00m)\n```\n\n```output\ntrue\nfalse\n```",
               "symbols": [
                 "Abs"
               ]
             },
             {
               "title": "Min, Max",
-              "body": "The smaller or the larger of two decimals.\n\n- `a`, `b` — the numbers.",
+              "body": "The smaller or the larger of two decimals.\n\n- `a`, `b` — the numbers.\n\n### Example: Keeping a discount between limits\n\n`Max` sets the lowest value, and `Min` the highest.\n\n```p21\nuse p21.dec\n\nfunc discount(total: decimal) : decimal {\n    return dec.Min(dec.Max(dec.Round(total * 0.10m, 2), 1.00m), 20.00m)\n}\n\n@discount(5.00m)\n@discount(80.00m)\n@discount(900.00m)\n```\n\n```output\n1.00\n8.00\n20.00\n```",
               "symbols": [
                 "Min",
                 "Max"
@@ -1785,7 +1785,7 @@
             },
             {
               "title": "NowMs",
-              "body": "The current time, in milliseconds.",
+              "body": "The current time, in milliseconds.\n\n### Example: The date and time of now\n\n[ISO](#iso) writes it as text. To measure how long something takes, use [MonoNs](#monons): the current\ntime can be corrected in the middle.\n\n```p21\nuse p21.time\n\nnow := time.NowMs()\n@time.ISO(now)\ntomorrow := now + 24 * 60 * 60 * 1000\n@time.ISO(tomorrow)\n```",
               "symbols": [
                 "NowMs"
               ]
@@ -1885,7 +1885,7 @@
             },
             {
               "title": "Getenv",
-              "body": "The value of an environment variable, or an empty text. [p21.env](env.md) has more functions for\nthis.\n\n- `name` — the variable.",
+              "body": "The value of an environment variable, or an empty text. [p21.env](env.md) has more functions for\nthis.\n\n- `name` — the variable.\n\n### Example: A setting with a usual value\n\nAn empty text means that the variable does not exist, or that it is empty.\n\n```p21\nuse p21.os\n\neditor := os.Getenv(\"EDITOR\")\nif (editor == \"\") { editor = \"vi\" }\n@\"opening %editor\"\n```",
               "symbols": [
                 "Getenv"
               ]
@@ -2027,28 +2027,28 @@
             {
               "name": "SIGHUP",
               "kind": "const",
-              "signature": "const SIGHUP : int",
+              "signature": "const SIGHUP := 1",
               "members": [],
               "topic": "os"
             },
             {
               "name": "SIGINT",
               "kind": "const",
-              "signature": "const SIGINT : int",
+              "signature": "const SIGINT := 2",
               "members": [],
               "topic": "os"
             },
             {
               "name": "SIGKILL",
               "kind": "const",
-              "signature": "const SIGKILL : int",
+              "signature": "const SIGKILL := 9",
               "members": [],
               "topic": "os"
             },
             {
               "name": "SIGTERM",
               "kind": "const",
-              "signature": "const SIGTERM : int",
+              "signature": "const SIGTERM := 15",
               "members": [],
               "topic": "os"
             }
@@ -2080,14 +2080,14 @@
             },
             {
               "title": "Has",
-              "body": "Says if a variable exists.\n\n- `name` — the variable.",
+              "body": "Says if a variable exists.\n\n- `name` — the variable.\n\n### Example: Telling a missing variable from an empty one\n\n`Get` gives an empty text in both cases.\n\n```p21\nuse p21.env\n\nenv.Set(\"SHOP_NOTE\", \"\")\n@env.Has(\"SHOP_NOTE\")\n@env.Has(\"SHOP_MISSING\")\n@env.Get(\"SHOP_NOTE\") == env.Get(\"SHOP_MISSING\")\n```\n\n```output\ntrue\nfalse\ntrue\n```",
               "symbols": [
                 "Has"
               ]
             },
             {
               "title": "Set",
-              "body": "Changes a variable for this program and for those it starts.\n\n- `name` — the variable.\n- `value` — the new value.",
+              "body": "Changes a variable for this program and for those it starts.\n\n- `name` — the variable.\n- `value` — the new value.\n\n### Example: Giving a variable to another program\n\nThe programs started afterwards receive it.\n\n```p21\nuse p21.env\nuse p21.exec\n\nenv.Set(\"SHOP_CURRENCY\", \"EUR\")\n@exec.Run([\"sh\", \"-c\", \"echo prices in $SHOP_CURRENCY\"]).Out\\\n```\n\n```output\nprices in EUR\n```",
               "symbols": [
                 "Set"
               ]
@@ -2172,14 +2172,14 @@
             },
             {
               "title": "Result",
-              "body": "- `Code` — the exit code; 128 plus the signal, when a signal ended the program.\n- `Out` — what it wrote.\n- `Err` — what it wrote to the error output.",
+              "body": "- `Code` — the exit code; 128 plus the signal, when a signal ended the program.\n- `Out` — what it wrote.\n- `Err` — what it wrote to the error output.\n\n### Example: Using the exit code and both outputs\n\nA program that ends with a code other than 0 is not an error for `Run`: look at `Code`.\n\n```p21\nuse p21.exec\nuse p21.str\n\nr := exec.Run([\"sh\", \"-c\", \"echo done; echo careful >&2; exit 3\"])\n@\"code %r.Code\"\n@\"output: %1\", str.Trim(r.Out)\n@\"errors: %1\", str.Trim(r.Err)\n```\n\n```output\ncode 3\noutput: done\nerrors: careful\n```",
               "symbols": [
                 "Result"
               ]
             },
             {
               "title": "Find",
-              "body": "The path of a program, looked for in the folders of `PATH`, or an empty text.\n\n- `name` — the program.",
+              "body": "The path of a program, looked for in the folders of `PATH`, or an empty text.\n\n- `name` — the program.\n\n### Example: Checking that a program is installed\n\nBetter to say it at the start than to fail in the middle.\n\n```p21\nuse p21.exec\n\nif (exec.Find(\"no-such-program\") == \"\") { @\"install no-such-program first\" }\n@exec.Find(\"sh\") != \"\"\n```\n\n```output\ninstall no-such-program first\ntrue\n```",
               "symbols": [
                 "Find"
               ]
@@ -2326,28 +2326,28 @@
             {
               "name": "DEBUG",
               "kind": "const",
-              "signature": "const DEBUG : int",
+              "signature": "const DEBUG := 0",
               "members": [],
               "topic": "log"
             },
             {
               "name": "INFO",
               "kind": "const",
-              "signature": "const INFO : int",
+              "signature": "const INFO := 1",
               "members": [],
               "topic": "log"
             },
             {
               "name": "WARN",
               "kind": "const",
-              "signature": "const WARN : int",
+              "signature": "const WARN := 2",
               "members": [],
               "topic": "log"
             },
             {
               "name": "ERROR",
               "kind": "const",
-              "signature": "const ERROR : int",
+              "signature": "const ERROR := 3",
               "members": [],
               "topic": "log"
             }
@@ -2386,14 +2386,14 @@
             },
             {
               "title": "Value",
-              "body": "Any JSON value. The fields hold the content according to `Kind`; the methods are the usual way to\nreach it.\n\n- `Kind` — one of the constants below.\n- `B` — the content of a `BOOL`.\n- `N` — the content of a `NUMBER`, as `f64`.\n- `S` — the content of a `STRING`.\n- `Items` — the elements of an `ARRAY`.\n- `Fields` — the fields of an `OBJECT`, in the order they were written.\n- `Raw` — a number exactly as it was written, or empty.\n\nNumbers keep the original digits in `Raw`, so prices and very large integers are not changed by\nreading and writing them. `Dec` and `Int` read from there.\n\n```p21\nuse p21.json\n\nv := json.Parse(\"19.90\")\n@v.Dec() * 3\n@json.Stringify(v)\n```\n\n```output\n59.70\n19.90\n```",
+              "body": "Any JSON value. The fields hold the content according to `Kind`; the methods are the usual way to\nreach it.\n\n- `Kind` — one of the constants below.\n- `B` — the content of a `BOOL`.\n- `N` — the content of a `NUMBER`, as `f64`.\n- `S` — the content of a `STRING`.\n- `Items` — the elements of an `ARRAY`.\n- `Fields` — the fields of an `OBJECT`, in the order they were written.\n- `Raw` — a number exactly as it was written, or empty.\n\nNumbers keep the original digits in `Raw`, so prices and very large integers are not changed by\nreading and writing them. `Dec` and `Int` read from there.\n\n```p21\nuse p21.json\n\nv := json.Parse(\"19.90\")\n@v.Dec() * 3\n@json.Stringify(v)\n```\n\n```output\n59.70\n19.90\n```\n\n### Example: Walking through data of any shape\n\n`Fields` and `Items` hold what is inside an object or an array.\n\n```p21\nuse p21.json\n\nfunc count(v: json.Value) : int {\n    total := 1\n    for (item in v.Items) { total += count(item) }\n    for (_, field in v.Fields) { total += count(field) }\n    return total\n}\n\n@count(json.Parse('{\"a\": [1, 2], \"b\": {\"c\": null}}'))\n```\n\n```output\n6\n```",
               "symbols": [
                 "Value"
               ]
             },
             {
               "title": "NULL, BOOL, NUMBER, STRING, ARRAY, OBJECT",
-              "body": "The values of `Kind`.",
+              "body": "The values of `Kind`.\n\n### Example: Doing something different for each kind\n\nCompare `Kind` with the constants instead of the numbers.\n\n```p21\nuse p21.json\n\nfunc describe(v: json.Value) : string {\n    switch (v.Kind) {\n        case json.NULL { return \"nothing\" }\n        case json.BOOL { return \"true or false\" }\n        case json.NUMBER { return \"a number\" }\n        case json.STRING { return \"a text\" }\n        case json.ARRAY { return $\"an array of %1\", v.Len() }\n        case json.OBJECT { return $\"an object with %1\", v.Len() }\n        else { return \"?\" }\n    }\n}\n\nfor (v in json.Parse('[null, true, 7, \"tea\", [1, 2], {\"id\": 5}]').Items) { @describe(v) }\n```\n\n```output\nnothing\ntrue or false\na number\na text\nan array of 2\nan object with 1\n```",
               "symbols": [
                 "NULL",
                 "BOOL",
@@ -2421,7 +2421,7 @@
             },
             {
               "title": "Value.Len, Value.Keys",
-              "body": "How many elements or fields there are, and the names of the fields.",
+              "body": "How many elements or fields there are, and the names of the fields.\n\n### Example: Listing the fields of an object\n\nThe fields keep the order in which they were written.\n\n```p21\nuse p21.json\n\nstock := json.Parse('{\"tea\": 4, \"coffee\": 0, \"sugar\": 9}')\n@\"%1 products\", stock.Len()\nfor (name in stock.Keys()) { @\"%name: %1\", stock.Get(name).Int() }\n```\n\n```output\n3 products\ntea: 4\ncoffee: 0\nsugar: 9\n```",
               "symbols": [
                 "Value.Len",
                 "Value.Keys"
@@ -2468,7 +2468,7 @@
             },
             {
               "title": "Parser",
-              "body": "What `Parse` uses inside. Programs do not need it.\n\n- `B` — the text, in bytes.\n- `Pos` — the position of the next byte.",
+              "body": "What `Parse` uses inside. Programs do not need it.\n\n- `B` — the text, in bytes.\n- `Pos` — the position of the next byte.\n\n### Example: What to use instead\n\n`json.Parse` creates and uses the parser.\n\n```p21\nuse p21.json\n\n@json.Parse(\"[1, 2, 3]\").Len()\n```\n\n```output\n3\n```",
               "symbols": [
                 "Parser"
               ]
@@ -2702,42 +2702,42 @@
             {
               "name": "NULL",
               "kind": "const",
-              "signature": "const NULL : int",
+              "signature": "const NULL := 0",
               "members": [],
               "topic": "json"
             },
             {
               "name": "BOOL",
               "kind": "const",
-              "signature": "const BOOL : int",
+              "signature": "const BOOL := 1",
               "members": [],
               "topic": "json"
             },
             {
               "name": "NUMBER",
               "kind": "const",
-              "signature": "const NUMBER : int",
+              "signature": "const NUMBER := 2",
               "members": [],
               "topic": "json"
             },
             {
               "name": "STRING",
               "kind": "const",
-              "signature": "const STRING : int",
+              "signature": "const STRING := 3",
               "members": [],
               "topic": "json"
             },
             {
               "name": "ARRAY",
               "kind": "const",
-              "signature": "const ARRAY : int",
+              "signature": "const ARRAY := 4",
               "members": [],
               "topic": "json"
             },
             {
               "name": "OBJECT",
               "kind": "const",
-              "signature": "const OBJECT : int",
+              "signature": "const OBJECT := 5",
               "members": [],
               "topic": "json"
             }
@@ -2755,21 +2755,21 @@
             },
             {
               "title": "Decl",
-              "body": "A type.\n\n- `Kind` — `type`, or `schema` for one declared in a `.p21x` file.\n- `Name` — the name.\n- `Annotations` — the annotations of the type itself.\n- `Fields` — the fields, in order. Private ones are included only with `@serialize`.\n- `Sections` — the groups inside a `schema`.",
+              "body": "A type.\n\n- `Kind` — `type`, or `schema` for one declared in a `.p21x` file.\n- `Name` — the name.\n- `Annotations` — the annotations of the type itself.\n- `Fields` — the fields, in order. Private ones are included only with `@serialize`.\n- `Sections` — the groups inside a `schema`.\n\n### Example: Listing the fields of a type\n\n`metaof` gives the `Decl` of a type.\n\n```p21\ntype Song {\n    Title: string\n    Seconds: int\n}\n\nd := metaof(Song)\n@\"%d.Kind %d.Name, %1 fields\", len(d.Fields)\nfor (f in d.Fields) { @\"%f.Name is %f.Type\" }\n```\n\n```output\ntype Song, 2 fields\nTitle is string\nSeconds is int\n```",
               "symbols": [
                 "Decl"
               ]
             },
             {
               "title": "Field",
-              "body": "A field of a type.\n\n- `Name` — the name in the program.\n- `Key` — the name in JSON: the one of `@serialize`, or the same as `Name`.\n- `Type` — the type, as text.\n- `Annotations` — the annotations of the field.",
+              "body": "A field of a type.\n\n- `Name` — the name in the program.\n- `Key` — the name in JSON: the one of `@serialize`, or the same as `Name`.\n- `Type` — the type, as text.\n- `Annotations` — the annotations of the field.\n\n### Example: The name in the program and the name in JSON\n\nThey are the same unless the field has `@serialize`.\n\n```p21\ntype Song {\n    Title: string @serialize(\"song_title\")\n    Seconds: int\n}\n\nfor (f in metaof(Song).Fields) { @\"%f.Name -> %f.Key\" }\n```\n\n```output\nTitle -> song_title\nSeconds -> Seconds\n```",
               "symbols": [
                 "Field"
               ]
             },
             {
               "title": "Annotation",
-              "body": "An annotation, such as `@range(1, 5)`.\n\n- `Name` — the name, without the `@`.\n- `Args` — the values between parentheses.",
+              "body": "An annotation, such as `@range(1, 5)`.\n\n- `Name` — the name, without the `@`.\n- `Args` — the values between parentheses.\n\n### Example: Reading all the annotations of a field\n\nEach one has its name and the values between parentheses.\n\n```p21\ntype Review {\n    Stars: int @app.required @app.between(1, 5)\n}\n\nfor (a in metaof(Review).Fields[0].Annotations) { @\"%a.Name with %1 values\", len(a.Args) }\n```\n\n```output\napp.required with 0 values\napp.between with 2 values\n```",
               "symbols": [
                 "Annotation"
               ]
@@ -2784,7 +2784,7 @@
             },
             {
               "title": "Decl.Arg, Field.Arg",
-              "body": "The first value of an annotation, or `null` when there is none.\n\n- `name` — the annotation.",
+              "body": "The first value of an annotation, or `null` when there is none.\n\n- `name` — the annotation.\n\n### Example: A number in an annotation\n\nThe result is a `json.Value`: `null` when the annotation is not there.\n\n```p21\ntype Song {\n    Title: string @app.width(40)\n    Seconds: int\n}\n\nfor (f in metaof(Song).Fields) {\n    width := f.Arg(\"app.width\")\n    if (width.IsNull()) { @\"%f.Name: any width\" } else { @\"%f.Name: %1\", width.Int() }\n}\n```\n\n```output\nTitle: 40\nSeconds: any width\n```",
               "symbols": [
                 "Decl.Arg",
                 "Field.Arg"
@@ -2800,7 +2800,7 @@
             },
             {
               "title": "Decl.Index",
-              "body": "The position of a field in `Fields`, or -1.\n\n- `field` — the name of the field.",
+              "body": "The position of a field in `Fields`, or -1.\n\n- `field` — the name of the field.\n\n### Example: Finding a field by its name\n\nCheck for -1 before using the position.\n\n```p21\ntype Song {\n    Title: string\n    Seconds: int\n}\n\nd := metaof(Song)\n@d.Fields[d.Index(\"Seconds\")].Type\n@d.Index(\"Author\")\n```\n\n```output\nint\n-1\n```",
               "symbols": [
                 "Decl.Index"
               ]
@@ -2938,14 +2938,14 @@
             },
             {
               "title": "Binding",
-              "body": "The result.\n\n- `Value` — the data, to use with `fromObject` when there are no errors.\n- `Errors` — what is wrong.",
+              "body": "The result.\n\n- `Value` — the data, to use with `fromObject` when there are no errors.\n- `Errors` — what is wrong.\n\n### Example: From checked data to a type\n\nUse `Value` only after `Ok`.\n\n```p21\nuse p21.json\nuse p21.validate\n\ntype Order {\n    Product: string @require\n    Count: int @min(1)\n}\n\nb := validate.Check(json.Parse('{\"Product\": \"tea\", \"Count\": 2}'), metaof(Order))\n@\"%1 errors\", len(b.Errors)\norder := fromObject(Order, b.Value)\n@\"%order.Count x %order.Product\"\n```\n\n```output\n0 errors\n2 x tea\n```",
               "symbols": [
                 "Binding"
               ]
             },
             {
               "title": "FieldError",
-              "body": "A rule that was not followed.\n\n- `Field` — the name of the field in the data.\n- `Rule` — the annotation, or `type`.\n- `Message` — the text to show.",
+              "body": "A rule that was not followed.\n\n- `Field` — the name of the field in the data.\n- `Rule` — the annotation, or `type`.\n- `Message` — the text to show.\n\n### Example: Messages in another language\n\n`Rule` says what failed, so the message can be written again.\n\n```p21\nuse p21.json\nuse p21.validate\n\ntype Order {\n    Product: string @require\n    Count: int @min(1)\n}\n\nfunc explain(e: validate.FieldError) : string {\n    switch (e.Rule) {\n        case \"require\" { return e.Field + \": falta preencher\" }\n        case \"min\" { return e.Field + \": demasiado pequeno\" }\n        else { return e.Message }\n    }\n}\n\nb := validate.Check(json.Parse('{\"Product\": \"\", \"Count\": 0}'), metaof(Order))\nfor (e in b.Errors) { @explain(e) }\n```\n\n```output\nProduct: falta preencher\nCount: demasiado pequeno\n```",
               "symbols": [
                 "FieldError"
               ]
@@ -2959,7 +2959,7 @@
             },
             {
               "title": "Binding.Error",
-              "body": "The message for a field, or an empty text. Useful to show it next to the field in a form.\n\n- `field` — the name of the field.",
+              "body": "The message for a field, or an empty text. Useful to show it next to the field in a form.\n\n- `field` — the name of the field.\n\n### Example: A message next to each field of a form\n\nFields without a problem give an empty text.\n\n```p21\nuse p21.json\nuse p21.validate\n\ntype Order {\n    Product: string @require\n    Count: int @min(1)\n}\n\nb := validate.Check(json.Parse('{\"Product\": \"tea\", \"Count\": 0}'), metaof(Order))\nfor (field in [\"Product\", \"Count\"]) { @\"%field [%1]\", b.Error(field) }\n```\n\n```output\nProduct []\nCount [Count must be at least 1]\n```",
               "symbols": [
                 "Binding.Error"
               ]
@@ -3075,14 +3075,14 @@
             },
             {
               "title": "Value",
-              "body": "A value of a database.\n\n- `Kind` — one of the constants below.\n- `I` — the content of an `INTEGER`.\n- `F` — the content of a `FLOAT`.\n- `S` — the content of a `TEXT`.\n- `B` — the content of a `BLOB`.",
+              "body": "A value of a database.\n\n- `Kind` — one of the constants below.\n- `I` — the content of an `INTEGER`.\n- `F` — the content of a `FLOAT`.\n- `S` — the content of a `TEXT`.\n- `B` — the content of a `BLOB`.\n\n### Example: The fields and the methods of a value\n\n`Int`, `Float` and the others create a value; the methods with the same names read it.\n\n```p21\nuse p21.db\n\nage := db.Int(42)\n@age.Kind == db.INTEGER\n@age.Int() + 1\n\nnote := db.Null()\n@note.IsNull()\n```\n\n```output\ntrue\n43\ntrue\n```",
               "symbols": [
                 "Value"
               ]
             },
             {
               "title": "NULL, INTEGER, FLOAT, TEXT, BLOB",
-              "body": "The values of `Kind`.",
+              "body": "The values of `Kind`.\n\n### Example: Showing any value of a database\n\nA `BLOB` has bytes that may not be text, so only its size is shown.\n\n```p21\nuse p21.db\n\nfunc show(v: db.Value) : string {\n    switch (v.Kind) {\n        case db.NULL { return \"-\" }\n        case db.INTEGER { return $\"%1\", v.Int() }\n        case db.FLOAT { return $\"%1\", v.Float() }\n        case db.TEXT { return v.Str() }\n        case db.BLOB { return $\"<%1 bytes>\", len(v.Bytes()) }\n        else { return \"?\" }\n    }\n}\n\nfor (v in [db.Int(7), db.Float(2.5), db.Text(\"tea\"), db.Blob([1, 2, 3]), db.Null()]) { @show(v) }\n```\n\n```output\n7\n2.5\ntea\n<3 bytes>\n-\n```",
               "symbols": [
                 "NULL",
                 "INTEGER",
@@ -3130,28 +3130,28 @@
             },
             {
               "title": "Table",
-              "body": "A table.\n\n- `Name` — the name in the database.\n- `Columns` — the columns, in the order of the fields.",
+              "body": "A table.\n\n- `Name` — the name in the database.\n- `Columns` — the columns, in the order of the fields.\n\n### Example: The SQL to read a whole table\n\nThe names come from the type, so the SQL follows it when it changes.\n\n```p21\nuse p21.db\nuse p21.str\n\ntype Person @db.table(\"people\") {\n    Id: int @db.primary\n    FullName: string\n}\n\nfunc select(t: db.Table) : string {\n    names : string[] = []\n    for (c in t.Columns) { names.push(c.Name) }\n    return $\"SELECT %1 FROM %t.Name\", str.Join(names, \", \")\n}\n\n@select(db.TableOf(metaof(Person)))\n```\n\n```output\nSELECT id, full_name FROM people\n```",
               "symbols": [
                 "Table"
               ]
             },
             {
               "title": "Column",
-              "body": "A column.\n\n- `Name` — the name in the database.\n- `Key` — the name of the field in JSON.\n- `Type` — the type of the field.\n- `Primary` — it is the primary key.\n- `Unique` — the values cannot repeat.\n- `Required` — it cannot be null.",
+              "body": "A column.\n\n- `Name` — the name in the database.\n- `Key` — the name of the field in JSON.\n- `Type` — the type of the field.\n- `Primary` — it is the primary key.\n- `Unique` — the values cannot repeat.\n- `Required` — it cannot be null.\n\n### Example: Which fields must be filled in\n\n`Name` is the name in the database, and `Key` the one in the program.\n\n```p21\nuse p21.db\n\ntype Person {\n    Id: int @db.primary\n    FullName: string @require\n    Phone: string\n}\n\nfor (c in db.TableOf(metaof(Person)).Columns) {\n    if (c.Required) { @\"%c.Key is kept in %c.Name and cannot be null\" }\n}\n```\n\n```output\nFullName is kept in full_name and cannot be null\n```",
               "symbols": [
                 "Column"
               ]
             },
             {
               "title": "Table.PrimaryKey",
-              "body": "The position of the primary key in `Columns`. A table without one is an error of kind `db`.",
+              "body": "The position of the primary key in `Columns`. A table without one is an error of kind `db`.\n\n### Example: The name of the primary key\n\nThe position is the one in `Columns`.\n\n```p21\nuse p21.db\n\ntype Person {\n    Id: int @db.primary\n    FullName: string\n}\n\nt := db.TableOf(metaof(Person))\n@t.Columns[t.PrimaryKey()].Name\n```\n\n```output\nid\n```",
               "symbols": [
                 "Table.PrimaryKey"
               ]
             },
             {
               "title": "Table.Encode, Table.Decode",
-              "body": "Convert between rows and the JSON of a type: `Encode` gives the value of one column, and `Decode` a\nwhole object from a row. They are for packages of databases.\n\n- `c` — the column.\n- `v` — the object, from `toObject()`.\n- `row` — the values, in the order of the columns.",
+              "body": "Convert between rows and the JSON of a type: `Encode` gives the value of one column, and `Decode` a\nwhole object from a row. They are for packages of databases.\n\n- `c` — the column.\n- `v` — the object, from `toObject()`.\n- `row` — the values, in the order of the columns.\n\n### Example: From an object to a row, and back\n\nThis is what a package of a database does to insert and to read.\n\n```p21\nuse p21.db\nuse p21.json\n\ntype Person {\n    Id: int @db.primary\n    Name: string\n}\n\nt := db.TableOf(metaof(Person))\nana := Person{ Id: 1, Name: \"Ana\" }\n\nrow : db.Value[] = []\nfor (c in t.Columns) { row.push(t.Encode(c, ana.toObject())) }\n@row[1].Str()\n\nback := fromObject(Person, t.Decode(row))\n@\"%back.Id %back.Name\"\n```\n\n```output\nAna\n1 Ana\n```",
               "symbols": [
                 "Table.Encode",
                 "Table.Decode"
@@ -3159,14 +3159,14 @@
             },
             {
               "title": "QuoteIdent",
-              "body": "A name between quotes, ready to put in SQL, for when the name of a table or column comes from the\nprogram.\n\n- `name` — the name.",
+              "body": "A name between quotes, ready to put in SQL, for when the name of a table or column comes from the\nprogram.\n\n- `name` — the name.\n\n### Example: Sorting by a column chosen by someone\n\nValues go in the parameters of the query, but names cannot. Quotes inside the name are doubled, so it cannot end early.\n\n```p21\nuse p21.db\n\nfunc sorted(column: string) : string { return \"SELECT * FROM people ORDER BY \" + db.QuoteIdent(column) }\n\n@sorted(\"age\")\n@sorted('age\"; DROP TABLE people')\n```\n\n```output\nSELECT * FROM people ORDER BY \"age\"\nSELECT * FROM people ORDER BY \"age\"\"; DROP TABLE people\"\n```",
               "symbols": [
                 "QuoteIdent"
               ]
             },
             {
               "title": "IsInt",
-              "body": "Says if a type is an integer that fits in a database.\n\n- `t` — the name of the type.",
+              "body": "Says if a type is an integer that fits in a database.\n\n- `t` — the name of the type.\n\n### Example: Grouping the types of a table\n\nAll the sizes of integer fit in the same type of column.\n\n```p21\nuse p21.db\n\nfor (t in [\"int\", \"u8\", \"f64\", \"string\"]) { @\"%t: %1\", db.IsInt(t) }\n```\n\n```output\nint: true\nu8: true\nf64: false\nstring: false\n```",
               "symbols": [
                 "IsInt"
               ]
@@ -3393,35 +3393,35 @@
             {
               "name": "NULL",
               "kind": "const",
-              "signature": "const NULL : int",
+              "signature": "const NULL := 0",
               "members": [],
               "topic": "db"
             },
             {
               "name": "INTEGER",
               "kind": "const",
-              "signature": "const INTEGER : int",
+              "signature": "const INTEGER := 1",
               "members": [],
               "topic": "db"
             },
             {
               "name": "FLOAT",
               "kind": "const",
-              "signature": "const FLOAT : int",
+              "signature": "const FLOAT := 2",
               "members": [],
               "topic": "db"
             },
             {
               "name": "TEXT",
               "kind": "const",
-              "signature": "const TEXT : int",
+              "signature": "const TEXT := 3",
               "members": [],
               "topic": "db"
             },
             {
               "name": "BLOB",
               "kind": "const",
-              "signature": "const BLOB : int",
+              "signature": "const BLOB := 4",
               "members": [],
               "topic": "db"
             }
@@ -3446,7 +3446,7 @@
             },
             {
               "title": "Yield",
-              "body": "Lets other tasks run, and goes on as soon as possible. Use it in long calculations. It fails in the\nsame way as `Sleep`.",
+              "body": "Lets other tasks run, and goes on as soon as possible. Use it in long calculations. It fails in the\nsame way as `Sleep`.\n\n### Example: A long calculation that lets others work\n\nWithout `Yield`, the second task would wait for the end of the first.\n\n```p21\nuse p21.async\n\nlong := spawn(func() {\n    for (i := 1; i <= 3; i++) {\n        @\"part %i\"\n        async.Yield()\n    }\n})\nshort := spawn(func() { @\"something quick\" })\nawait(long)\nawait(short)\n```\n\n```output\npart 1\nsomething quick\npart 2\npart 3\n```",
               "symbols": [
                 "Yield"
               ]
@@ -3509,7 +3509,7 @@
             },
             {
               "title": "Listener",
-              "body": "A port that accepts connections. `Port` tells which one was chosen.\n\n- `Fd` — the number the system gave to it.\n- `Port` — the port.",
+              "body": "A port that accepts connections. `Port` tells which one was chosen.\n\n- `Fd` — the number the system gave to it.\n- `Port` — the port.\n\n### Example: Letting the system choose the port\n\nAsk for port 0, and look at `Port` to know which one it was.\n\n```p21\nuse p21.net\n\nlistener := net.Listen(\"127.0.0.1\", 0)\n@listener.Port > 0\nlistener.Close()\n```\n\n```output\ntrue\n```",
               "symbols": [
                 "Listener"
               ]
@@ -3530,7 +3530,7 @@
             },
             {
               "title": "Conn",
-              "body": "A TCP connection.\n\n- `Fd` — the number the system gave to it.",
+              "body": "A TCP connection.\n\n- `Fd` — the number the system gave to it.\n\n### Example: A function that uses a connection\n\nA `Conn` is given to functions like any other value; both copies are the same connection.\n\n```p21\nuse p21.net\n\nfunc ask(conn: net.Conn, question: string) : string {\n    conn.WriteAll(question#u8[])\n    return conn.Read(100)#string\n}\n\nlistener := net.Listen(\"127.0.0.1\", 0)\nserver := spawn(func() {\n    client := listener.Accept()\n    client.Read(100)\n    client.WriteAll(\"noon\"#u8[])\n    client.Close()\n})\nconn := net.Dial(\"127.0.0.1\", listener.Port)\n@ask(conn, \"what time is it?\")\nawait(server)\nconn.Close()\nlistener.Close()\n```\n\n```output\nnoon\n```",
               "symbols": [
                 "Conn"
               ]
@@ -3552,21 +3552,21 @@
             },
             {
               "title": "Conn.Peer",
-              "body": "The address and the port of the other side.",
+              "body": "The address and the port of the other side.\n\n### Example: Who connected\n\nUseful in messages, and to limit how much each address can ask for.\n\n```p21\nuse p21.net\n\nfunc serve(listener: net.Listener) {\n    client := listener.Accept()\n    @\"connection from %1\", client.Peer()\n    client.Close()\n}\n```",
               "symbols": [
                 "Conn.Peer"
               ]
             },
             {
               "title": "Conn.Wait",
-              "body": "Waits until the connection is ready. It gives the events that happened, or 0 when the time is over.\n\n- `events` — `net.READ`, `net.WRITE`, or both, joined with `|`.\n- `timeout_ms` — the longest time to wait, in milliseconds; -1 for no limit.",
+              "body": "Waits until the connection is ready. It gives the events that happened, or 0 when the time is over.\n\n- `events` — `net.READ`, `net.WRITE`, or both, joined with `|`.\n- `timeout_ms` — the longest time to wait, in milliseconds; -1 for no limit.\n\n### Example: Giving up when nothing arrives\n\nHere nobody writes, so after 20 milliseconds the result is 0.\n\n```p21\nuse p21.net\n\nlistener := net.Listen(\"127.0.0.1\", 0)\nconn := net.Dial(\"127.0.0.1\", listener.Port)\nif (conn.Wait(net.READ, 20) == 0) { @\"no answer\" }\nconn.Close()\nlistener.Close()\n```\n\n```output\nno answer\n```",
               "symbols": [
                 "Conn.Wait"
               ]
             },
             {
               "title": "READ, WRITE, HUP",
-              "body": "The events: there is data to read, there is room to write, and the other side closed.",
+              "body": "The events: there is data to read, there is room to write, and the other side closed.\n\n### Example: Knowing what happened in a connection\n\nEach event is one bit, so several fit in one number: join them with `|` to ask, and separate them with\n`&` to look at the answer. `HUP` comes even if you did not ask for it.\n\n```p21\nuse p21.net\n\nlistener := net.Listen(\"127.0.0.1\", 0)\nconn := net.Dial(\"127.0.0.1\", listener.Port)\nclient := listener.Accept()\n\nevents := conn.Wait(net.READ | net.WRITE, 1000)\n@\"data to read: %1\", (events & net.READ) != 0\n@\"room to write: %1\", (events & net.WRITE) != 0\n\nclient.WriteAll(\"hello\"#u8[])\nevents = conn.Wait(net.READ, 1000)\n@\"data to read: %1\", (events & net.READ) != 0\n@conn.Read(100)#string\n\nclient.Close()\nconn.Wait(net.READ, 1000)\n_, err := conn.Read(100)\n@\"the other side closed: %1\", err.kind == \"eof\"\nconn.Close()\nlistener.Close()\n```\n\n```output\ndata to read: false\nroom to write: true\ndata to read: true\nhello\nthe other side closed: true\n```",
               "symbols": [
                 "READ",
                 "WRITE",
@@ -3584,7 +3584,7 @@
             },
             {
               "title": "Resolve",
-              "body": "The IP addresses of a name.\n\n- `host` — the name.",
+              "body": "The IP addresses of a name.\n\n- `host` — the name.\n\n### Example: The address of a name\n\nA name can have several addresses, and an address is its own answer.\n\n```p21\nuse p21.net\n\n@net.Resolve(\"127.0.0.1\")\n```\n\n```output\n[\"127.0.0.1\"]\n```",
               "symbols": [
                 "Resolve"
               ]
@@ -3599,7 +3599,7 @@
             },
             {
               "title": "UDPConn",
-              "body": "A UDP port.\n\n- `Fd` — the number the system gave to it.\n- `Port` — the port on this side.",
+              "body": "A UDP port.\n\n- `Fd` — the number the system gave to it.\n- `Port` — the port on this side.\n\n### Example: One port that receives and answers\n\nThe same `UDPConn` is used for both.\n\n```p21\nuse p21.net\n\nclock := net.ListenUDP(\"127.0.0.1\", 0)\nclient := net.DialUDP(\"127.0.0.1\", clock.Port)\nclient.Send(\"time?\"#u8[])\nasked := clock.ReadFrom(100)\nclock.SendTo(\"noon\"#u8[], asked.Addr, asked.Port)\n@client.Read(100)#string\nclient.Close()\nclock.Close()\n```\n\n```output\nnoon\n```",
               "symbols": [
                 "UDPConn"
               ]
@@ -3622,21 +3622,21 @@
             },
             {
               "title": "Packet",
-              "body": "A packet received.\n\n- `Data` — the bytes.\n- `Addr` — the IP address that sent it.\n- `Port` — the port that sent it.",
+              "body": "A packet received.\n\n- `Data` — the bytes.\n- `Addr` — the IP address that sent it.\n- `Port` — the port that sent it.\n\n### Example: Looking at who sent a packet\n\nAnyone can send a packet to an open port: check where it came from before trusting it.\n\n```p21\nuse p21.net\n\nport := net.ListenUDP(\"127.0.0.1\", 0)\nsender := net.DialUDP(\"127.0.0.1\", port.Port)\nsender.Send(\"hello\"#u8[])\np := port.ReadFrom(100)\n@\"%1 bytes from %p.Addr, the port of the sender: %2\", len(p.Data), p.Port == sender.Port\nsender.Close()\nport.Close()\n```\n\n```output\n5 bytes from 127.0.0.1, the port of the sender: true\n```",
               "symbols": [
                 "Packet"
               ]
             },
             {
               "title": "UDPConn.Wait",
-              "body": "The same as `Conn.Wait`.\n\n- `events` — the events to wait for.\n- `timeout_ms` — the longest time to wait.",
+              "body": "The same as `Conn.Wait`.\n\n- `events` — the events to wait for.\n- `timeout_ms` — the longest time to wait.\n\n### Example: Asking again when a packet is lost\n\nUDP does not say that a packet was lost. Wait for a while, and send it again.\n\n```p21\nuse p21.net\n\nsilent := net.ListenUDP(\"127.0.0.1\", 0)\nclient := net.DialUDP(\"127.0.0.1\", silent.Port)\nfor (attempt := 1; attempt <= 3; attempt++) {\n    client.Send(\"anyone there?\"#u8[])\n    if (client.Wait(net.READ, 10) != 0) { break }\n    @\"attempt %attempt without an answer\"\n}\nclient.Close()\nsilent.Close()\n```\n\n```output\nattempt 1 without an answer\nattempt 2 without an answer\nattempt 3 without an answer\n```",
               "symbols": [
                 "UDPConn.Wait"
               ]
             },
             {
               "title": "Listener.SetNonBlocking, Conn.SetNonBlocking, UDPConn.SetNonBlocking",
-              "body": "Choose what happens when an operation would have to wait. With `true`, it fails at once with an\nerror of kind `again`, which is what an event loop needs.\n\n- `on` — true to never wait.",
+              "body": "Choose what happens when an operation would have to wait. With `true`, it fails at once with an\nerror of kind `again`, which is what an event loop needs.\n\n- `on` — true to never wait.\n\n### Example: Reading only what is already there\n\nThe error of kind `again` means that there is nothing now. It is not a failure.\n\n```p21\nuse p21.net\n\nlistener := net.Listen(\"127.0.0.1\", 0)\nconn := net.Dial(\"127.0.0.1\", listener.Port)\nconn.SetNonBlocking(true)\n_, err := conn.Read(100)\n@err.kind\nconn.Close()\nlistener.Close()\n```\n\n```output\nagain\n```",
               "symbols": [
                 "Listener.SetNonBlocking",
                 "Conn.SetNonBlocking",
@@ -3645,14 +3645,14 @@
             },
             {
               "title": "Conn.IsNonBlocking",
-              "body": "Says if the connection never waits.",
+              "body": "Says if the connection never waits.\n\n### Example: Going back to waiting\n\nCode that receives a connection from others can check how it was left.\n\n```p21\nuse p21.net\n\nlistener := net.Listen(\"127.0.0.1\", 0)\nconn := net.Dial(\"127.0.0.1\", listener.Port)\n@conn.IsNonBlocking()\nconn.SetNonBlocking(true)\n@conn.IsNonBlocking()\nconn.Close()\nlistener.Close()\n```\n\n```output\nfalse\ntrue\n```",
               "symbols": [
                 "Conn.IsNonBlocking"
               ]
             },
             {
               "title": "DialAsync, Conn.ConnectError",
-              "body": "`DialAsync` starts to connect and returns at once, with a connection that does not wait. When it is\nready to write, `ConnectError` gives 0 if the connection was made, or the number of the error.\n\n- `host` — the name or address.\n- `port` — the port.",
+              "body": "`DialAsync` starts to connect and returns at once, with a connection that does not wait. When it is\nready to write, `ConnectError` gives 0 if the connection was made, or the number of the error.\n\n- `host` — the name or address.\n- `port` — the port.\n\n### Example: Connecting with a time limit\n\nWait for `WRITE`, and then ask how it went.\n\n```p21\nuse p21.net\n\nfunc reachable(host: string, port: int, ms: int) : bool {\n    conn := net.DialAsync(host, port)\n    defer conn.Close()\n    return conn.Wait(net.WRITE, ms) != 0 and conn.ConnectError() == 0\n}\n\nlistener := net.Listen(\"127.0.0.1\", 0)\n@reachable(\"127.0.0.1\", listener.Port, 1000)\nlistener.Close()\n```\n\n```output\ntrue\n```",
               "symbols": [
                 "DialAsync",
                 "Conn.ConnectError"
@@ -3667,14 +3667,14 @@
             },
             {
               "title": "Loop",
-              "body": "An event loop.",
+              "body": "An event loop.\n\n### Example: A clock that stops by itself\n\nEach function can ask for the next one. `Run` ends when there is nothing left.\n\n```p21\nuse p21.net\n\nloop := net.NewLoop()\nleft := 3\ntick := func() { }\ntick = func() {\n    @left\n    left--\n    if (left > 0) { loop.After(5, tick) }\n}\ntick()\nloop.Run()\nloop.Close()\n```\n\n```output\n3\n2\n1\n```",
               "symbols": [
                 "Loop"
               ]
             },
             {
               "title": "Loop.OnRead, Loop.OnWrite",
-              "body": "Run a function every time there is data to read, or room to write.\n\n- `fd` — the `Fd` of the connection.\n- `f` — the function.",
+              "body": "Run a function every time there is data to read, or room to write.\n\n- `fd` — the `Fd` of the connection.\n- `f` — the function.\n\n### Example: A server without tasks\n\nThe first function accepts connections, and creates the function that reads each one.\n\n```p21\nuse p21.net\n\nloop := net.NewLoop()\nlistener := net.Listen(\"127.0.0.1\", 0)\nloop.OnRead(listener.Fd, func() {\n    client := listener.Accept()\n    loop.OnRead(client.Fd, func() {\n        @\"received: %1\", client.Read(100)#string\n        loop.Off(client.Fd)\n        client.Close()\n        loop.Off(listener.Fd)\n    })\n})\n\nconn := net.Dial(\"127.0.0.1\", listener.Port)\nconn.WriteAll(\"hello\"#u8[])\nloop.Run()\nconn.Close()\nlistener.Close()\nloop.Close()\n```\n\n```output\nreceived: hello\n```",
               "symbols": [
                 "Loop.OnRead",
                 "Loop.OnWrite"
@@ -3682,7 +3682,7 @@
             },
             {
               "title": "Loop.OffRead, Loop.OffWrite, Loop.Off",
-              "body": "Stop looking at reads, at writes, or at both. Call `Off` before closing the connection.\n\n- `fd` — the `Fd` of the connection.",
+              "body": "Stop looking at reads, at writes, or at both. Call `Off` before closing the connection.\n\n- `fd` — the `Fd` of the connection.\n\n### Example: Writing only when there is something to send\n\nThere is almost always room to write, so `OnWrite` would run without end. Turn it off when everything was sent.\n\n```p21\nuse p21.net\n\nlistener := net.Listen(\"127.0.0.1\", 0)\nconn := net.Dial(\"127.0.0.1\", listener.Port)\nclient := listener.Accept()\n\nloop := net.NewLoop()\npieces := [\"one \", \"two \", \"three\"]\nsent := 0\nloop.OnWrite(conn.Fd, func() {\n    conn.WriteAll(pieces[sent]#u8[])\n    sent++\n    if (sent == len(pieces)) { loop.OffWrite(conn.Fd) }\n})\nloop.Run()\nconn.Close()\n\ntext := \"\"\nwhile (true) {\n    part, err := client.Read(100)\n    if (err != null) { break }\n    text += part#string\n}\n@text\nclient.Close()\nlistener.Close()\nloop.Close()\n```\n\n```output\none two three\n```",
               "symbols": [
                 "Loop.OffRead",
                 "Loop.OffWrite",
@@ -3699,7 +3699,7 @@
             },
             {
               "title": "Timer",
-              "body": "A function waiting for its time in a loop.\n\n- `Id` — the number given by `After`.\n- `At` — when to run, in the clock of [time.MonoNs](time.md#monons).\n- `F` — the function.",
+              "body": "A function waiting for its time in a loop.\n\n- `Id` — the number given by `After`.\n- `At` — when to run, in the clock of [time.MonoNs](time.md#monons).\n- `F` — the function.\n\n### Example: Giving up on a timer\n\nThe loop keeps the `Timer`. Programs use only its number.\n\n```p21\nuse p21.net\n\nloop := net.NewLoop()\nwarning := loop.After(20, func() { @\"too slow\" })\nloop.After(5, func() {\n    @\"done in time\"\n    loop.Cancel(warning)\n})\nloop.Run()\nloop.Close()\n```\n\n```output\ndone in time\n```",
               "symbols": [
                 "Timer"
               ]
@@ -3714,21 +3714,21 @@
             },
             {
               "title": "Loop.Step",
-              "body": "Waits once and runs the functions that are ready.\n\n- `max_ms` — the longest time to wait, in milliseconds; -1 for no limit.",
+              "body": "Waits once and runs the functions that are ready.\n\n- `max_ms` — the longest time to wait, in milliseconds; -1 for no limit.\n\n### Example: A loop inside another loop\n\nPrograms that already have a loop of their own, such as games, call `Step` once each time around.\n\n```p21\nuse p21.net\n\nloop := net.NewLoop()\nready := false\nloop.After(5, func() { ready = true })\nwhile (not ready) { loop.Step(10) }\n@\"ready\"\nloop.Close()\n```\n\n```output\nready\n```",
               "symbols": [
                 "Loop.Step"
               ]
             },
             {
               "title": "Loop.Pending",
-              "body": "Says if there is still something to wait for.",
+              "body": "Says if there is still something to wait for.\n\n### Example: Working until there is nothing left\n\nThis is what `Run` does, with room for something more between steps.\n\n```p21\nuse p21.net\n\nloop := net.NewLoop()\nloop.After(5, func() { @\"only this\" })\n@loop.Pending()\nwhile (loop.Pending()) { loop.Step(-1) }\n@loop.Pending()\nloop.Close()\n```\n\n```output\ntrue\nonly this\nfalse\n```",
               "symbols": [
                 "Loop.Pending"
               ]
             },
             {
               "title": "Loop.Backend",
-              "body": "The name of the system function used inside, such as `kqueue`.",
+              "body": "The name of the system function used inside, such as `kqueue`.\n\n### Example: Which system function is in use\n\n`kqueue` in macOS and `epoll` in Linux. Only useful in messages.\n\n```p21\nuse p21.net\n\nloop := net.NewLoop()\n@\"events by %1\", loop.Backend()\nloop.Close()\n```",
               "symbols": [
                 "Loop.Backend"
               ]
@@ -4143,21 +4143,21 @@
             {
               "name": "READ",
               "kind": "const",
-              "signature": "const READ : int",
+              "signature": "const READ := 1",
               "members": [],
               "topic": "net"
             },
             {
               "name": "WRITE",
               "kind": "const",
-              "signature": "const WRITE : int",
+              "signature": "const WRITE := 2",
               "members": [],
               "topic": "net"
             },
             {
               "name": "HUP",
               "kind": "const",
-              "signature": "const HUP : int",
+              "signature": "const HUP := 4",
               "members": [],
               "topic": "net"
             }
@@ -4182,7 +4182,7 @@
             },
             {
               "title": "ServerContext",
-              "body": "Settings for connections from clients.\n\n- `certFile` — the file with the certificate and those above it, in PEM.\n- `keyFile` — the file with the private key, in PEM.",
+              "body": "Settings for connections from clients.\n\n- `certFile` — the file with the certificate and those above it, in PEM.\n- `keyFile` — the file with the private key, in PEM.\n\n### Example: A server with a certificate\n\nLoad the files once, and use the same settings for all connections.\n\n```p21\nuse p21.net\nuse p21.tls\n\nfunc start(port: int) {\n    ctx := tls.ServerContext(\"cert.pem\", \"key.pem\")\n    listener := net.Listen(\"\", port)\n    while (true) {\n        client := listener.Accept()\n        spawn(func() {\n            conn := tls.Server(ctx, client)\n            defer conn.Close()\n            _, err := conn.Handshake()\n            if (err == null) { conn.WriteAll(\"welcome\\n\"#u8[]) }\n        })\n    }\n}\n```",
               "symbols": [
                 "ServerContext"
               ]
@@ -4196,35 +4196,35 @@
             },
             {
               "title": "Context.LoadCA",
-              "body": "Trusts also the authorities in a file, such as that of a company or of a test.\n\n- `file` — the certificates, in PEM.",
+              "body": "Trusts also the authorities in a file, such as that of a company or of a test.\n\n- `file` — the certificates, in PEM.\n\n### Example: Trusting the certificates of a company\n\nThe authorities of the system go on being accepted too.\n\n```p21\nuse p21.tls\n\nfunc connect(host: string) : tls.Conn {\n    ctx := tls.ClientContext()\n    ctx.LoadCA(\"company-ca.pem\")\n    return tls.Dial(ctx, host, 443)\n}\n```",
               "symbols": [
                 "Context.LoadCA"
               ]
             },
             {
               "title": "Context.UseCertificate",
-              "body": "In a client, the certificate to present to servers that ask for one.\n\n- `certFile` — the certificate.\n- `keyFile` — the private key.",
+              "body": "In a client, the certificate to present to servers that ask for one.\n\n- `certFile` — the certificate.\n- `keyFile` — the private key.\n\n### Example: Proving who the client is\n\nSet it before connecting. The server decides if it accepts the certificate.\n\n```p21\nuse p21.tls\n\nfunc connect(host: string) : tls.Conn {\n    ctx := tls.ClientContext()\n    ctx.UseCertificate(\"client.pem\", \"client-key.pem\")\n    return tls.Dial(ctx, host, 443)\n}\n```",
               "symbols": [
                 "Context.UseCertificate"
               ]
             },
             {
               "title": "Context.RequireClientCert",
-              "body": "In a server, refuses clients without a certificate signed by one of these authorities.\n\n- `caFile` — the authorities, in PEM.",
+              "body": "In a server, refuses clients without a certificate signed by one of these authorities.\n\n- `caFile` — the authorities, in PEM.\n\n### Example: A server only for known clients\n\nWithout a valid certificate, the handshake fails. With one, `PeerSubject` says who it is.\n\n```p21\nuse p21.net\nuse p21.tls\n\nfunc serve(listener: net.Listener) {\n    ctx := tls.ServerContext(\"cert.pem\", \"key.pem\")\n    ctx.RequireClientCert(\"company-ca.pem\")\n    conn := tls.Server(ctx, listener.Accept())\n    defer conn.Close()\n    _, err := conn.Handshake()\n    if (err != null) { return }\n    conn.WriteAll((\"hello, \" + conn.PeerSubject())#u8[])\n}\n```",
               "symbols": [
                 "Context.RequireClientCert"
               ]
             },
             {
               "title": "Context.Insecure",
-              "body": "Stops checking the certificate of the server. The connection is encrypted, but it can be with\nanyone. Do not use it outside tests.",
+              "body": "Stops checking the certificate of the server. The connection is encrypted, but it can be with\nanyone. Do not use it outside tests.\n\n### Example: Only in a test\n\nPrefer `LoadCA` with the certificate of the test, which keeps the check.\n\n```p21\nuse p21.tls\n\nfunc connect_in_test(port: int) : tls.Conn {\n    ctx := tls.ClientContext()\n    ctx.Insecure()\n    return tls.Dial(ctx, \"127.0.0.1\", port)\n}\n```",
               "symbols": [
                 "Context.Insecure"
               ]
             },
             {
               "title": "Context.EnableALPN",
-              "body": "In a server, accepts HTTP/2 when the client offers it, and HTTP/1.1 otherwise.",
+              "body": "In a server, accepts HTTP/2 when the client offers it, and HTTP/1.1 otherwise.\n\n### Example: Offering HTTP/2 to clients\n\nIt gives false when the OpenSSL installed cannot do it.\n\n```p21\nuse p21.tls\n\nfunc settings() : tls.Context {\n    ctx := tls.ServerContext(\"cert.pem\", \"key.pem\")\n    if (not ctx.EnableALPN()) { @\"only HTTP/1.1\" }\n    return ctx\n}\n```",
               "symbols": [
                 "Context.EnableALPN"
               ]
@@ -4253,7 +4253,7 @@
             },
             {
               "title": "Conn",
-              "body": "An encrypted connection.\n\n- `Fd` — the number the system gave to the connection below.",
+              "body": "An encrypted connection.\n\n- `Fd` — the number the system gave to the connection below.\n\n### Example: Reading until the other side closes\n\nThe kind `eof` is the normal end.\n\n```p21\nuse p21.tls\n\nfunc read_all(conn: *tls.Conn) : string {\n    text := \"\"\n    while (true) {\n        part, err := conn.Read(16384)\n        if (err != null and err.kind == \"eof\") { return text }\n        if (err != null) { error(err) }\n        text += part#string\n    }\n    return text\n}\n```",
               "symbols": [
                 "Conn"
               ]
@@ -4289,21 +4289,21 @@
             },
             {
               "title": "Conn.PeerSubject",
-              "body": "The name in the certificate of the other side, such as `/CN=localhost`, or an empty text.",
+              "body": "The name in the certificate of the other side, such as `/CN=localhost`, or an empty text.\n\n### Example: Who is on the other side\n\nCall it after the handshake.\n\n```p21\nuse p21.tls\n\nfunc identify(host: string) {\n    ctx := tls.ClientContext()\n    defer ctx.Free()\n    conn := tls.Dial(ctx, host, 443)\n    defer conn.Close()\n    @\"connected to %1\", conn.PeerSubject()\n}\n```",
               "symbols": [
                 "Conn.PeerSubject"
               ]
             },
             {
               "title": "Conn.Version",
-              "body": "The version agreed, such as `TLSv1.3`.",
+              "body": "The version agreed, such as `TLSv1.3`.\n\n### Example: Showing how a connection is protected\n\nThe result is `TLSv1.2` or `TLSv1.3`.\n\n```p21\nuse p21.tls\n\nfunc protection(host: string) : string {\n    ctx := tls.ClientContext()\n    defer ctx.Free()\n    conn := tls.Dial(ctx, host, 443)\n    defer conn.Close()\n    return conn.Version()\n}\n```",
               "symbols": [
                 "Conn.Version"
               ]
             },
             {
               "title": "Conn.OfferALPN, Conn.ALPN",
-              "body": "A client offers protocols before the handshake, the preferred one first. After it, `ALPN` gives the\none that was chosen, or an empty text.\n\n- `protos` — the names, such as `h2` and `http/1.1`.",
+              "body": "A client offers protocols before the handshake, the preferred one first. After it, `ALPN` gives the\none that was chosen, or an empty text.\n\n- `protos` — the names, such as `h2` and `http/1.1`.\n\n### Example: Asking for HTTP/2, and accepting HTTP/1.1\n\nOffer before the handshake, so use `Client` instead of `Dial`.\n\n```p21\nuse p21.net\nuse p21.tls\n\nfunc protocol(ctx: tls.Context, host: string) : string {\n    conn := tls.Client(ctx, net.Dial(host, 443), host)\n    defer conn.Close()\n    conn.OfferALPN([\"h2\", \"http/1.1\"])\n    conn.Handshake()\n    if (conn.ALPN() == \"h2\") { return \"HTTP/2\" }\n    return \"HTTP/1.1\"\n}\n```",
               "symbols": [
                 "Conn.OfferALPN",
                 "Conn.ALPN"
@@ -4311,7 +4311,7 @@
             },
             {
               "title": "Conn.Want, WANT_READ, WANT_WRITE",
-              "body": "What the last operation needs in order to go on, in a connection that does not wait, or 0.",
+              "body": "What the last operation needs in order to go on, in a connection that does not wait, or 0.\n\n### Example: A handshake with a time limit\n\nTLS sometimes has to write in order to read, and the other way around: wait for what it asks.\n\n```p21\nuse p21.net\nuse p21.tls\n\nfunc handshake(conn: *tls.Conn, below: net.Conn, ms: int) : bool {\n    below.SetNonBlocking(true)\n    while (true) {\n        wants := conn.Handshake()\n        if (wants == 0) { return true }\n        events := net.READ\n        if (wants == tls.WANT_WRITE) { events = net.WRITE }\n        if (below.Wait(events, ms) == 0) { return false }\n    }\n    return false\n}\n```",
               "symbols": [
                 "Conn.Want",
                 "WANT_READ",
@@ -4320,14 +4320,14 @@
             },
             {
               "title": "Conn.Pending",
-              "body": "Says if there is data already received that `Read` would give at once. An event loop must read it\nall before waiting again.",
+              "body": "Says if there is data already received that `Read` would give at once. An event loop must read it\nall before waiting again.\n\n### Example: Reading everything before waiting again\n\nTLS receives whole blocks: part of one may be kept inside, where the system does not see it.\n\n```p21\nuse p21.tls\n\nfunc read_ready(conn: *tls.Conn) : string {\n    text := conn.Read(1024)#string\n    while (conn.Pending()) { text += conn.Read(1024)#string }\n    return text\n}\n```",
               "symbols": [
                 "Conn.Pending"
               ]
             },
             {
               "title": "Conn.Session, Conn.SetSession, Conn.Resumed",
-              "body": "Make a second connection to the same server faster. Take the session after reading something, give\nit to the next connection before the handshake, and `Resumed` says if the server accepted it.\n[p21.http](http.md) already does this.\n\n- `s` — the session.",
+              "body": "Make a second connection to the same server faster. Take the session after reading something, give\nit to the next connection before the handshake, and `Resumed` says if the server accepted it.\n[p21.http](http.md) already does this.\n\n- `s` — the session.\n\n### Example: A faster second connection\n\nThe session is only complete after reading something.\n\n```p21\nuse p21.net\nuse p21.tls\n\nfunc twice(ctx: tls.Context, host: string) : bool {\n    request := $\"HEAD / HTTP/1.0\\r\\nHost: %host\\r\\n\\r\\n\"#u8[]\n    first := tls.Dial(ctx, host, 443)\n    first.WriteAll(request)\n    first.Read(1024)\n    session := first.Session()\n    defer session.Free()\n    first.Close()\n\n    second := tls.Client(ctx, net.Dial(host, 443), host)\n    defer second.Close()\n    second.SetSession(session)\n    second.Handshake()\n    return second.Resumed()\n}\n```",
               "symbols": [
                 "Conn.Session",
                 "Conn.SetSession",
@@ -4336,7 +4336,7 @@
             },
             {
               "title": "Session",
-              "body": "What two connections share.",
+              "body": "What two connections share.\n\n### Example: Keeping the last session of a server\n\nRelease the old one when a new one takes its place.\n\n```p21\nuse p21.tls\n\nfunc remember(sessions: *(map[string]tls.Session), host: string, conn: tls.Conn) {\n    fresh := conn.Session()\n    if (not fresh.Valid()) { return }\n    if ((*sessions).has(host)) { (*sessions)[host].Free() }\n    (*sessions)[host] = fresh\n}\n```",
               "symbols": [
                 "Session"
               ]
@@ -4351,7 +4351,7 @@
             },
             {
               "title": "Conn.EndPointHash",
-              "body": "The hash of the certificate of the server, for protocols that tie a password to the connection, such\nas the one of PostgreSQL.",
+              "body": "The hash of the certificate of the server, for protocols that tie a password to the connection, such\nas the one of PostgreSQL.\n\n### Example: Recognizing a server by its certificate\n\nCompare it with one kept from before. It changes when the server renews the certificate.\n\n```p21\nuse p21.encoding\nuse p21.tls\n\nfunc fingerprint(conn: tls.Conn) : string { return encoding.Hex(conn.EndPointHash()) }\n```",
               "symbols": [
                 "Conn.EndPointHash"
               ]
@@ -4614,14 +4614,14 @@
             {
               "name": "WANT_READ",
               "kind": "const",
-              "signature": "const WANT_READ : int",
+              "signature": "const WANT_READ := 1",
               "members": [],
               "topic": "tls"
             },
             {
               "name": "WANT_WRITE",
               "kind": "const",
-              "signature": "const WANT_WRITE : int",
+              "signature": "const WANT_WRITE := 2",
               "members": [],
               "topic": "tls"
             }
@@ -4660,14 +4660,14 @@
             },
             {
               "title": "Response",
-              "body": "An answer.\n\n- `Status` — the code.\n- `Reason` — the text that came with the code; empty in HTTP/2.\n- `Version` — the version of HTTP used.\n- `Headers` — the headers, with names in lowercase. `set-cookie` has one cookie per line.\n- `Body` — the data.\n- `URL` — the address that answered, after any redirects.",
+              "body": "An answer.\n\n- `Status` — the code.\n- `Reason` — the text that came with the code; empty in HTTP/2.\n- `Version` — the version of HTTP used.\n- `Headers` — the headers, with names in lowercase. `set-cookie` has one cookie per line.\n- `Body` — the data.\n- `URL` — the address that answered, after any redirects.\n\n### Example: Checking the answer before using it\n\nA code such as 404 is not an error for the client: look at `Status`.\n\n```p21\nuse p21.http\nuse p21.server\n\nsrv := server.New()\nsrv.Get(\"/price\", func(c: *server.Ctx) { c.Text(200, \"19.99\") })\nport := srv.Listen(\"127.0.0.1\", 0)\nspawn(func() { srv.Run() })\n\nfor (path in [\"/price\", \"/stock\"]) {\n    r := http.Get($\"http://127.0.0.1:%port%path\")\n    if (r.Status == 200) { @r.Body#string } else { @\"%path: %1\", http.StatusText(r.Status) }\n}\n```\n\n```output\n19.99\n/stock: Not Found\n```",
               "symbols": [
                 "Response"
               ]
             },
             {
               "title": "Response.Header, Request.Header",
-              "body": "The value of a header, or an empty text. The name can be in uppercase or lowercase.\n\n- `name` — the header.",
+              "body": "The value of a header, or an empty text. The name can be in uppercase or lowercase.\n\n- `name` — the header.\n\n### Example: Reading the type of an answer\n\nUppercase and lowercase are the same here. In the map `Headers`, the names are always in lowercase.\n\n```p21\nuse p21.http\n\nr := http.Response{ Status: 200, Headers: { \"content-type\": \"application/json\" } }\n@r.Header(\"Content-Type\")\n@r.Header(\"etag\") == \"\"\n```\n\n```output\napplication/json\ntrue\n```",
               "symbols": [
                 "Response.Header",
                 "Request.Header"
@@ -4675,7 +4675,7 @@
             },
             {
               "title": "Client",
-              "body": "The functions above use one client for the whole program. Create another one to change the settings.\n\n- `TimeoutMs` — the longest time of each wait, in milliseconds: to connect, to send, and for each\n  piece of the answer. It starts at 30000; 0 means no limit.\n- `MaxRedirects` — how many redirects to follow; it starts at 10.\n- `MaxIdlePerHost` — how many idle connections to keep for each server; it starts at 4.\n- `HTTP2` — offer HTTP/2 in `https`; it starts as true.\n- `H2C` — use HTTP/2 in `http` too, for servers known to have it.",
+              "body": "The functions above use one client for the whole program. Create another one to change the settings.\n\n- `TimeoutMs` — the longest time of each wait, in milliseconds: to connect, to send, and for each\n  piece of the answer. It starts at 30000; 0 means no limit.\n- `MaxRedirects` — how many redirects to follow; it starts at 10.\n- `MaxIdlePerHost` — how many idle connections to keep for each server; it starts at 4.\n- `HTTP2` — offer HTTP/2 in `https`; it starts as true.\n- `H2C` — use HTTP/2 in `http` too, for servers known to have it.\n\n### Example: Limits of your own\n\nCreate the client once, and use it for all the requests: it keeps the connections.\n\n```p21\nuse p21.http\n\nclient := http.NewClient()\n@\"%client.TimeoutMs ms, %client.MaxRedirects redirects\"\nclient.TimeoutMs = 2000\nclient.MaxRedirects = 0\n```\n\n```output\n30000 ms, 10 redirects\n```",
               "symbols": [
                 "Client"
               ]
@@ -4698,14 +4698,14 @@
             },
             {
               "title": "Client.LoadCA",
-              "body": "Trusts also the authorities in a file.\n\n- `file` — the certificates, in PEM.",
+              "body": "Trusts also the authorities in a file.\n\n- `file` — the certificates, in PEM.\n\n### Example: Asking a server of the company\n\nSet it before the first request.\n\n```p21\nuse p21.http\n\nfunc internal(url: string) : string {\n    client := http.NewClient()\n    defer client.CloseIdle()\n    client.LoadCA(\"company-ca.pem\")\n    return client.Get(url).Body#string\n}\n```",
               "symbols": [
                 "Client.LoadCA"
               ]
             },
             {
               "title": "Client.UseCertificate",
-              "body": "The certificate to present to servers that ask for one.\n\n- `certFile` — the certificate.\n- `keyFile` — the private key.",
+              "body": "The certificate to present to servers that ask for one.\n\n- `certFile` — the certificate.\n- `keyFile` — the private key.\n\n### Example: Identifying the program with a certificate\n\nSome servers use it in place of a password.\n\n```p21\nuse p21.http\n\nfunc balance(url: string) : string {\n    client := http.NewClient()\n    defer client.CloseIdle()\n    client.UseCertificate(\"client.pem\", \"client-key.pem\")\n    return client.Get(url).Body#string\n}\n```",
               "symbols": [
                 "Client.UseCertificate"
               ]
@@ -4726,35 +4726,35 @@
             },
             {
               "title": "URL",
-              "body": "The parts of an address.\n\n- `Scheme` — `http` or `https`.\n- `Host` — the name of the server.\n- `Port` — the port, even when the address does not have it.\n- `Path` — the rest, with what comes after `?`.",
+              "body": "The parts of an address.\n\n- `Scheme` — `http` or `https`.\n- `Host` — the name of the server.\n- `Port` — the port, even when the address does not have it.\n- `Path` — the rest, with what comes after `?`.\n\n### Example: Accepting only some addresses\n\nCheck the parts, not the text: `https://example.com.evil.test` also starts with a good name.\n\n```p21\nuse p21.http\n\nfunc allowed(address: string) : bool {\n    u, err := http.ParseURL(address)\n    return err == null and u.Scheme == \"https\" and u.Host == \"example.com\"\n}\n\n@allowed(\"https://example.com/photo.png\")\n@allowed(\"https://example.com.evil.test/photo.png\")\n```\n\n```output\ntrue\nfalse\n```",
               "symbols": [
                 "URL"
               ]
             },
             {
               "title": "StatusText",
-              "body": "The usual text of a code: `Not Found` for 404.\n\n- `code` — the code.",
+              "body": "The usual text of a code: `Not Found` for 404.\n\n- `code` — the code.\n\n### Example: A page for each error\n\nCodes that are not known also have a text.\n\n```p21\nuse p21.http\n\nfor (code in [200, 404, 503]) { @\"%code %1\", http.StatusText(code) }\n```\n\n```output\n200 OK\n404 Not Found\n503 Service Unavailable\n```",
               "symbols": [
                 "StatusText"
               ]
             },
             {
               "title": "Request",
-              "body": "A request, as a server receives it.\n\n- `Method` — `GET`, `POST`…\n- `Target` — the path, with what comes after `?`.\n- `Version` — the version of HTTP.\n- `Headers` — the headers, with names in lowercase.\n- `Body` — the data.",
+              "body": "A request, as a server receives it.\n\n- `Method` — `GET`, `POST`…\n- `Target` — the path, with what comes after `?`.\n- `Version` — the version of HTTP.\n- `Headers` — the headers, with names in lowercase.\n- `Body` — the data.\n\n### Example: A request read from bytes\n\n`p21.server` does this for you, and gives it to the function of the route.\n\n```p21\nuse p21.http\n\nr := http.ParseRequest(\"GET /tea?sort=price HTTP/1.1\\r\\nHost: shop.test\\r\\n\\r\\n\"#u8[])\n@\"%r.Req.Method %r.Req.Target\"\n@r.Req.Header(\"host\")\n```\n\n```output\nGET /tea?sort=price\nshop.test\n```",
               "symbols": [
                 "Request"
               ]
             },
             {
               "title": "Request.KeepAlive",
-              "body": "Says if the client wants to use the connection again.",
+              "body": "Says if the client wants to use the connection again.\n\n### Example: When to close the connection\n\nIn HTTP/1.1 the connection stays open unless someone asks to close it.\n\n```p21\nuse p21.http\n\nfunc keeps(headers: string) : bool {\n    return http.ParseRequest($\"GET / HTTP/1.1\\r\\nHost: a.test\\r\\n%headers\\r\\n\"#u8[]).Req.KeepAlive()\n}\n\n@keeps(\"\")\n@keeps(\"Connection: close\\r\\n\")\n```\n\n```output\ntrue\nfalse\n```",
               "symbols": [
                 "Request.KeepAlive"
               ]
             },
             {
               "title": "ParseRequest, ParseHead, ParseResponse",
-              "body": "Read HTTP/1.1 messages, to write a client or a server of your own. Give them what has arrived; if the\nmessage is not complete, `Done` is false, and they are called again with more. `ParseHead` reads only\nthe part before the data.\n\n- `buf` — what has arrived.\n- `eof` — the connection has ended.\n- `noBody` — the answer has no data, because the request was `HEAD`.",
+              "body": "Read HTTP/1.1 messages, to write a client or a server of your own. Give them what has arrived; if the\nmessage is not complete, `Done` is false, and they are called again with more. `ParseHead` reads only\nthe part before the data.\n\n- `buf` — what has arrived.\n- `eof` — the connection has ended.\n- `noBody` — the answer has no data, because the request was `HEAD`.\n\n### Example: A message that arrives in pieces\n\nKeep what has arrived and try again each time.\n\n```p21\nuse p21.bytes\nuse p21.http\n\narrived : u8[] = []\nfor (piece in [\"HTTP/1.1 200 OK\\r\\ncontent-le\", \"ngth: 5\\r\\n\\r\\nhel\", \"lo\"]) {\n    arrived = bytes.Concat(arrived, piece#u8[])\n    r := http.ParseResponse(arrived, false, false)\n    if (r.Done) { @\"complete: %1\", r.Resp.Body#string } else { @\"%1 bytes, not yet\", len(arrived) }\n}\n```\n\n```output\n27 bytes, not yet\n41 bytes, not yet\ncomplete: hello\n```",
               "symbols": [
                 "ParseRequest",
                 "ParseHead",
@@ -4763,7 +4763,7 @@
             },
             {
               "title": "RequestResult, ResponseResult",
-              "body": "What was read.\n\n- `Done` — the message is complete.\n- `Used` — how many bytes it took; the next message starts there.\n- `Req`, `Resp` — the message.",
+              "body": "What was read.\n\n- `Done` — the message is complete.\n- `Used` — how many bytes it took; the next message starts there.\n- `Req`, `Resp` — the message.\n\n### Example: Two requests in the same bytes\n\n`Used` says where the next one starts.\n\n```p21\nuse p21.bytes\nuse p21.http\n\ndata := \"GET /a HTTP/1.1\\r\\nHost: x.test\\r\\n\\r\\nGET /b HTTP/1.1\\r\\nHost: x.test\\r\\n\\r\\n\"#u8[]\nwhile (len(data) > 0) {\n    r := http.ParseRequest(data)\n    if (not r.Done) { break }\n    @r.Req.Target\n    data = bytes.Slice(data, r.Used, len(data))\n}\n```\n\n```output\n/a\n/b\n```",
               "symbols": [
                 "RequestResult",
                 "ResponseResult"
@@ -4771,7 +4771,7 @@
             },
             {
               "title": "FormatRequest, Response.Bytes",
-              "body": "Write a request or an answer as HTTP/1.1.\n\n- `method` — the method.\n- `target` — the path.\n- `headers` — the headers.\n- `body` — the data.",
+              "body": "Write a request or an answer as HTTP/1.1.\n\n- `method` — the method.\n- `target` — the path.\n- `headers` — the headers.\n- `body` — the data.\n\n### Example: Seeing what goes through the connection\n\nThe length of the data is written for you.\n\n```p21\nuse p21.http\nuse p21.str\n\nanswer := http.Response{ Status: 404, Headers: { \"content-type\": \"text/plain\" }, Body: \"no such page\"#u8[] }\n@str.Replace(answer.Bytes()#string, \"\\r\", \"\")\n```\n\n```output\nHTTP/1.1 404 Not Found\ncontent-type: text/plain\ncontent-length: 12\n\nno such page\n```",
               "symbols": [
                 "FormatRequest",
                 "Response.Bytes"
@@ -4779,7 +4779,7 @@
             },
             {
               "title": "ParseLength, ChunkSize, LineEnd",
-              "body": "Small pieces of the HTTP/1.1 reader: the value of `content-length`, the size of a chunk, and the\nposition of the next end of line, or -1.\n\n- `v` — the value of the header.\n- `line` — the line with the size.\n- `buf` — what has arrived.\n- `from` — where to start.",
+              "body": "Small pieces of the HTTP/1.1 reader: the value of `content-length`, the size of a chunk, and the\nposition of the next end of line, or -1.\n\n- `v` — the value of the header.\n- `line` — the line with the size.\n- `buf` — what has arrived.\n- `from` — where to start.\n\n### Example: Reading the size of a chunk\n\nThe size is written in hexadecimal, on a line before the data.\n\n```p21\nuse p21.bytes\nuse p21.http\n\ndata := \"1a\\r\\nabcdefghijklmnopqrstuvwxyz\\r\\n\"#u8[]\nend := http.LineEnd(data, 0)\n@http.ChunkSize(bytes.Slice(data, 0, end)#string)\n@http.ParseLength(\" 26 \")\n```\n\n```output\n26\n26\n```",
               "symbols": [
                 "ParseLength",
                 "ChunkSize",
@@ -5102,7 +5102,7 @@
             },
             {
               "title": "Server",
-              "body": "A server and its settings. Change them before `Run`.\n\n- `Workers` — how many processes answer requests; it starts at 1. Use more to work on several\n  processor cores. Each one has its own variables.\n- `MaxBody` — the largest body accepted, in bytes; it starts at 64 MiB. Above it, the answer is 413.\n- `MaxConns` — how many connections at the same time; it starts at 10000.\n- `IdleTimeoutMs` — how long to wait for a client that sends nothing, in milliseconds; it starts at\n  30000.\n- `HTTP2` — accept HTTP/2; it starts as true.\n- `Log` — the function that receives messages about failures. It starts by writing them to the error\n  output.\n- `BeforeStop` — a function to run when the program is told to stop, before new connections are\n  refused.\n- `Requests` — how many requests were answered.",
+              "body": "A server and its settings. Change them before `Run`.\n\n- `Workers` — how many processes answer requests; it starts at 1. Use more to work on several\n  processor cores. Each one has its own variables.\n- `MaxBody` — the largest body accepted, in bytes; it starts at 64 MiB. Above it, the answer is 413.\n- `MaxConns` — how many connections at the same time; it starts at 10000.\n- `IdleTimeoutMs` — how long to wait for a client that sends nothing, in milliseconds; it starts at\n  30000.\n- `HTTP2` — accept HTTP/2; it starts as true.\n- `Log` — the function that receives messages about failures. It starts by writing them to the error\n  output.\n- `BeforeStop` — a function to run when the program is told to stop, before new connections are\n  refused.\n- `Requests` — how many requests were answered.\n\n### Example: Limits, and a message for each request\n\nEverything is set before `Run`.\n\n```p21\nuse p21.server\n\nfunc start(port: int) {\n    srv := server.New()\n    srv.MaxBody = 1024 * 1024\n    srv.Workers = 4\n    srv.Log = func(line: string) { @line }\n    srv.Get(\"/\", func(c: *server.Ctx) { c.Text(200, \"home\") })\n    srv.Listen(\"127.0.0.1\", port)\n    srv.Run()\n}\n```",
               "symbols": [
                 "Server"
               ]
@@ -5142,14 +5142,14 @@
             },
             {
               "title": "Ctx.Form",
-              "body": "A value sent by an HTML form, or an empty text.\n\n- `name` — the name of the field.",
+              "body": "A value sent by an HTML form, or an empty text.\n\n- `name` — the name of the field.\n\n### Example: Receiving an HTML form\n\nValues sent by people are only text: check them before using them.\n\n```p21\nuse p21.http\nuse p21.server\n\nsrv := server.New()\nsrv.Post(\"/subscribe\", func(c: *server.Ctx) {\n    email := c.Form(\"email\")\n    if (email == \"\") {\n        c.Text(422, \"the email is missing\")\n        return\n    }\n    c.Text(200, \"subscribed \" + email)\n})\nport := srv.Listen(\"127.0.0.1\", 0)\nspawn(func() { srv.Run() })\n\nfor (body in [\"email=ana%40example.com\", \"\"]) {\n    r := http.Post($\"http://127.0.0.1:%port/subscribe\", \"application/x-www-form-urlencoded\", body#u8[])\n    @\"%r.Status %1\", r.Body#string\n}\n```\n\n```output\n200 subscribed ana@example.com\n422 the email is missing\n```",
               "symbols": [
                 "Ctx.Form"
               ]
             },
             {
               "title": "Ctx.BodyJSON",
-              "body": "The data of the request, as [json.Value](json.md#value). If it is not JSON, the error has the kind\n`json`. To check it too, use [validate.Bind](validate.md#bind).",
+              "body": "The data of the request, as [json.Value](json.md#value). If it is not JSON, the error has the kind\n`json`. To check it too, use [validate.Bind](validate.md#bind).\n\n### Example: Refusing data that is not JSON\n\nWithout the check, the client would receive the answer 500, as if the mistake were in the server.\n\n```p21\nuse p21.http\nuse p21.json\nuse p21.server\n\nsrv := server.New()\nsrv.Post(\"/double\", func(c: *server.Ctx) {\n    v, err := c.BodyJSON()\n    if (err != null) {\n        c.Text(400, \"send JSON\")\n        return\n    }\n    c.JSON(200, json.Int(v.Get(\"n\").Int() * 2))\n})\nport := srv.Listen(\"127.0.0.1\", 0)\nspawn(func() { srv.Run() })\n\nfor (body in ['{\"n\": 21}', \"n=21\"]) {\n    @http.Post($\"http://127.0.0.1:%port/double\", \"application/json\", body#u8[]).Body#string\n}\n```\n\n```output\n42\nsend JSON\n```",
               "symbols": [
                 "Ctx.BodyJSON"
               ]
@@ -5195,7 +5195,7 @@
             },
             {
               "title": "Server.Static",
-              "body": "Serves the files of a folder. It never leaves the folder, and hides names that start with a dot. The\nbrowser can keep the files and ask only if they changed, or ask for parts of them.\n\n- `prefix` — the start of the path, such as `/public`.\n- `dir` — the folder.",
+              "body": "Serves the files of a folder. It never leaves the folder, and hides names that start with a dot. The\nbrowser can keep the files and ask only if they changed, or ask for parts of them.\n\n- `prefix` — the start of the path, such as `/public`.\n- `dir` — the folder.\n\n### Example: Serving the styles and images of a site\n\nFiles that start with a dot are never served.\n\n```p21\nuse p21.http\nuse p21.io\nuse p21.server\n\nfolder := io.TempDir()\nio.WriteFile(folder + \"/site.css\", \"body { color: brown }\")\nio.WriteFile(folder + \"/.env\", \"PASSWORD=1234\")\n\nsrv := server.New()\nsrv.Static(\"/public\", folder)\nport := srv.Listen(\"127.0.0.1\", 0)\nspawn(func() { srv.Run() })\n\n@http.Get($\"http://127.0.0.1:%port/public/site.css\").Header(\"content-type\")\n@http.Get($\"http://127.0.0.1:%port/public/.env\").Status\nio.RemoveAll(folder)\n```\n\n```output\ntext/css; charset=utf-8\n404\n```",
               "symbols": [
                 "Server.Static"
               ]
@@ -5210,7 +5210,7 @@
             },
             {
               "title": "Server.RequireClientCert, Ctx.ClientSubject",
-              "body": "Accept only clients with a certificate from these authorities, and give the name in it. Call the first\none after `ListenTLS`.\n\n- `caFile` — the authorities, in PEM.",
+              "body": "Accept only clients with a certificate from these authorities, and give the name in it. Call the first\none after `ListenTLS`.\n\n- `caFile` — the authorities, in PEM.\n\n### Example: A service that only other services can use\n\nThe name comes from the certificate, which the authority signed.\n\n```p21\nuse p21.server\n\nfunc start(port: int) {\n    srv := server.New()\n    srv.Get(\"/\", func(c: *server.Ctx) { c.Text(200, \"hello, \" + c.ClientSubject()) })\n    srv.ListenTLS(\"\", port, \"cert.pem\", \"key.pem\")\n    srv.RequireClientCert(\"company-ca.pem\")\n    srv.Run()\n}\n```",
               "symbols": [
                 "Server.RequireClientCert",
                 "Ctx.ClientSubject"
@@ -5218,7 +5218,7 @@
             },
             {
               "title": "Ctx.Secure",
-              "body": "Says if the client used `https`, directly or through a proxy that says so in `x-forwarded-proto`. Any\nclient can send that header, so trust the result only when there is such a proxy in front.",
+              "body": "Says if the client used `https`, directly or through a proxy that says so in `x-forwarded-proto`. Any\nclient can send that header, so trust the result only when there is such a proxy in front.\n\n### Example: Cookies that only travel encrypted\n\nIn production the cookie is marked as `Secure`; on your own computer, over `http`, it still works.\n\n```p21\nuse p21.server\n\nfunc remember(c: *server.Ctx, session: string) {\n    c.SetCookie(server.Cookie{ Name: \"session\", Value: session, HttpOnly: true, Secure: c.Secure() })\n}\n```",
               "symbols": [
                 "Ctx.Secure"
               ]
@@ -5233,7 +5233,7 @@
             },
             {
               "title": "Server.Close",
-              "body": "Releases the server, after `Run`.",
+              "body": "Releases the server, after `Run`.\n\n### Example: A server that lives for a while\n\n`Stop` makes `Run` end, and `Close` releases the port.\n\n```p21\nuse p21.http\nuse p21.server\n\nsrv := server.New()\nsrv.Get(\"/\", func(c: *server.Ctx) { c.Text(200, \"still here\") })\nport := srv.Listen(\"127.0.0.1\", 0)\nrunning := spawn(func() { srv.Run() })\n\nclient := http.NewClient()\n@client.Get($\"http://127.0.0.1:%port/\").Body#string\nclient.CloseIdle()\n\nsrv.Stop()\nawait(running)\nsrv.Close()\n_, err := client.Get($\"http://127.0.0.1:%port/\")\n@err.kind\n```\n\n```output\nstill here\nnet\n```",
               "symbols": [
                 "Server.Close"
               ]
@@ -5256,7 +5256,7 @@
             },
             {
               "title": "Route",
-              "body": "A route, as the server keeps it.\n\n- `Method` — the method; empty for all.\n- `Parts` — the parts of the path.\n- `H` — the function.\n- `Stream` — the function reads the data in pieces.",
+              "body": "A route, as the server keeps it.\n\n- `Method` — the method; empty for all.\n- `Parts` — the parts of the path.\n- `H` — the function.\n- `Stream` — the function reads the data in pieces.\n\n### Example: What to use instead\n\n`Get`, `Post`, `Handle` and `Stream` create the routes. `Handle` accepts any method.\n\n```p21\nuse p21.server\n\nfunc routes(srv: *server.Server) {\n    srv.Handle(\"PATCH\", \"/users/:id\", func(c: *server.Ctx) { c.Text(200, \"changed \" + c.Param(\"id\")) })\n}\n```",
               "symbols": [
                 "Route"
               ]
@@ -5644,7 +5644,7 @@
             },
             {
               "title": "Hash",
-              "body": "The hash with an algorithm chosen by name, such as `sha384` or `sha3-256`.\n\n- `alg` — the algorithm, one of those OpenSSL knows.\n- `data` — the data.",
+              "body": "The hash with an algorithm chosen by name, such as `sha384` or `sha3-256`.\n\n- `alg` — the algorithm, one of those OpenSSL knows.\n- `data` — the data.\n\n### Example: An algorithm written in a file\n\nThe name can come from the data, as in the files that list the hashes of others.\n\n```p21\nuse p21.crypto\nuse p21.encoding\n\nfunc matches(alg: string, expected: string, data: string) : bool {\n    return encoding.Hex(crypto.Hash(alg, data#u8[])) == expected\n}\n\n@matches(\"sha1\", \"a9993e364706816aba3e25717850c26c9cd0d89d\", \"abc\")\n@len(crypto.Hash(\"sha384\", \"abc\"#u8[]))\n```\n\n```output\ntrue\n48\n```",
               "symbols": [
                 "Hash"
               ]
@@ -5673,7 +5673,7 @@
             },
             {
               "title": "RandomInt",
-              "body": "A random integer from 0 to `max - 1`, each with the same chance.\n\n- `max` — the limit, above 0.",
+              "body": "A random integer from 0 to `max - 1`, each with the same chance.\n\n- `max` — the limit, above 0.\n\n### Example: A code to send by message\n\nSix digits, that nobody can guess from the ones before.\n\n```p21\nuse p21.crypto\n\ncode := \"\"\nfor (i := 0; i < 6; i++) { code += $\"%1\", crypto.RandomInt(10) }\n@\"your code is %code\"\n```",
               "symbols": [
                 "RandomInt"
               ]
@@ -5695,7 +5695,7 @@
             },
             {
               "title": "PrivateKey, PublicKey",
-              "body": "A key. Its memory is not released by itself: call `Free`.",
+              "body": "A key. Its memory is not released by itself: call `Free`.\n\n### Example: Loading a key and releasing it\n\n`defer` releases the key however the function ends.\n\n```p21\nuse p21.crypto\nuse p21.io\n\nfunc sign(file: string, message: string) : u8[] {\n    key := crypto.ParsePrivateKey(io.ReadFile(file))\n    defer key.Free()\n    return crypto.Sign(\"sha256\", key, message#u8[])\n}\n```",
               "symbols": [
                 "PrivateKey",
                 "PublicKey"
@@ -5703,7 +5703,7 @@
             },
             {
               "title": "PrivateKey.Kind, PublicKey.Kind",
-              "body": "`RSA`, `EC` or `other`.",
+              "body": "`RSA`, `EC` or `other`.\n\n### Example: Choosing the algorithm for a key\n\nThe names are the ones used by [p21.jwt](jwt.md).\n\n```p21\nuse p21.crypto\n\nfunc algorithm(key: crypto.PrivateKey) : string {\n    if (key.Kind() == \"RSA\") { return \"RS256\" }\n    if (key.Kind() == \"EC\" and key.Bits() == 256) { return \"ES256\" }\n    error(\"use an RSA key, or one of the curve P-256\", \"crypto\")\n}\n```",
               "symbols": [
                 "PrivateKey.Kind",
                 "PublicKey.Kind"
@@ -5711,7 +5711,7 @@
             },
             {
               "title": "PrivateKey.Bits, PublicKey.Bits",
-              "body": "The size of the key, in bits.",
+              "body": "The size of the key, in bits.\n\n### Example: Refusing keys that are too small\n\nRSA keys under 2048 bits are no longer safe.\n\n```p21\nuse p21.crypto\n\nfunc load(pem: string) : crypto.PublicKey {\n    key := crypto.ParsePublicKey(pem)\n    if (key.Kind() == \"RSA\" and key.Bits() < 2048) {\n        key.Free()\n        error(\"this RSA key is too small\", \"crypto\")\n    }\n    return key\n}\n```",
               "symbols": [
                 "PrivateKey.Bits",
                 "PublicKey.Bits"
@@ -5741,7 +5741,7 @@
             },
             {
               "title": "ECDSAToRaw, RawToECDSA",
-              "body": "Convert the signature of an elliptic curve between DER and the two numbers side by side, which is the\nformat of [JWT](jwt.md).\n\n- `der` — the signature in DER.\n- `size` — how many bytes each number has: 32 for P-256.\n- `raw` — the two numbers.",
+              "body": "Convert the signature of an elliptic curve between DER and the two numbers side by side, which is the\nformat of [JWT](jwt.md).\n\n- `der` — the signature in DER.\n- `size` — how many bytes each number has: 32 for P-256.\n- `raw` — the two numbers.\n\n### Example: A signature in the format of JWT\n\n`Sign` gives DER, and tokens use the two numbers side by side.\n\n```p21\nuse p21.crypto\n\nfunc sign_raw(key: crypto.PrivateKey, data: u8[]) : u8[] {\n    return crypto.ECDSAToRaw(crypto.Sign(\"sha256\", key, data), 32)\n}\n\nfunc verify_raw(key: crypto.PublicKey, data: u8[], raw: u8[]) : bool {\n    return crypto.Verify(\"sha256\", key, data, crypto.RawToECDSA(raw))\n}\n```",
               "symbols": [
                 "ECDSAToRaw",
                 "RawToECDSA"
@@ -5749,7 +5749,7 @@
             },
             {
               "title": "Version",
-              "body": "The version of OpenSSL in use.",
+              "body": "The version of OpenSSL in use.\n\n### Example: Saying which OpenSSL is in use\n\nUseful in the first message of a server, and when asking for help.\n\n```p21\nuse p21.crypto\n\n@crypto.Version()\n```",
               "symbols": [
                 "Version"
               ]
@@ -6018,21 +6018,21 @@
             },
             {
               "title": "SignKey",
-              "body": "Creates a token with a private key. Others can check it with the public key, without being able to\ncreate tokens.\n\n- `claims` — the content, a JSON object.\n- `alg` — `RS256`, `RS384`, `RS512`, `ES256`, `ES384` or `ES512`.\n- `key` — the key, from [crypto.ParsePrivateKey](crypto.md#parseprivatekey-parsepublickey). It must be RSA for\n  `RS`, and of the matching curve for `ES`.",
+              "body": "Creates a token with a private key. Others can check it with the public key, without being able to\ncreate tokens.\n\n- `claims` — the content, a JSON object.\n- `alg` — `RS256`, `RS384`, `RS512`, `ES256`, `ES384` or `ES512`.\n- `key` — the key, from [crypto.ParsePrivateKey](crypto.md#parseprivatekey-parsepublickey). It must be RSA for\n  `RS`, and of the matching curve for `ES`.\n\n### Example: Tokens that others can check\n\nOnly this program has the private key. Publish the public one.\n\n```p21\nuse p21.crypto\nuse p21.io\nuse p21.json\nuse p21.jwt\nuse p21.time\n\nfunc issue(user: string) : string {\n    key := crypto.ParsePrivateKey(io.ReadFile(\"key.pem\"))\n    defer key.Free()\n    claims := json.Object()\n    claims.Set(\"sub\", json.Str(user))\n    claims.Set(\"exp\", json.Int(time.NowMs() / 1000 + 900))\n    return jwt.SignKey(claims, \"ES256\", key)\n}\n```",
               "symbols": [
                 "SignKey"
               ]
             },
             {
               "title": "VerifyKey",
-              "body": "Checks a token made with `SignKey`, in the same way as `Verify`.\n\n- `token` — the token.\n- `alg` — the algorithm to accept.\n- `key` — the public key.",
+              "body": "Checks a token made with `SignKey`, in the same way as `Verify`.\n\n- `token` — the token.\n- `alg` — the algorithm to accept.\n- `key` — the public key.\n\n### Example: Accepting a token made by another program\n\nChoose the algorithm yourself, never the one written in the token.\n\n```p21\nuse p21.crypto\nuse p21.io\nuse p21.jwt\n\nfunc user_of(token: string) : string {\n    key := crypto.ParsePublicKey(io.ReadFile(\"public.pem\"))\n    defer key.Free()\n    claims, err := jwt.VerifyKey(token, \"ES256\", key)\n    if (err != null) { return \"\" }\n    return claims.Get(\"sub\").Str()\n}\n```",
               "symbols": [
                 "VerifyKey"
               ]
             },
             {
               "title": "SetLeeway, Leeway",
-              "body": "How many seconds of difference to accept between the clocks of two computers, when checking `exp`\nand `nbf`. At the start it is 0. `Leeway` is the current value.\n\n- `seconds` — the difference.",
+              "body": "How many seconds of difference to accept between the clocks of two computers, when checking `exp`\nand `nbf`. At the start it is 0. `Leeway` is the current value.\n\n- `seconds` — the difference.\n\n### Example: Clocks that do not agree\n\nA token that ended two seconds ago is accepted with a difference of five.\n\n```p21\nuse p21.json\nuse p21.jwt\nuse p21.time\n\nsecret := \"at least 32 random characters, please\"#u8[]\nclaims := json.Object()\nclaims.Set(\"exp\", json.Int(time.NowMs() / 1000 - 2))\ntoken := jwt.Sign(claims, \"HS256\", secret)\n\n_, err := jwt.Verify(token, \"HS256\", secret)\n@err != null\njwt.SetLeeway(5)\n_, err = jwt.Verify(token, \"HS256\", secret)\n@err == null\n@jwt.Leeway\n```\n\n```output\ntrue\ntrue\n5\n```",
               "symbols": [
                 "SetLeeway",
                 "Leeway"
@@ -6040,7 +6040,7 @@
             },
             {
               "title": "Decode",
-              "body": "Gives the content of a token without checking anything. Use it to look at a token, never to decide\nwhat someone may do.\n\n- `token` — the token.",
+              "body": "Gives the content of a token without checking anything. Use it to look at a token, never to decide\nwhat someone may do.\n\n- `token` — the token.\n\n### Example: Looking inside a token\n\nAnyone can write a token like this one. `Decode` does not notice.\n\n```p21\nuse p21.json\nuse p21.jwt\n\nclaims := json.Object()\nclaims.Set(\"sub\", json.Str(\"ana\"))\ntoken := jwt.Sign(claims, \"HS256\", \"somebody else's secret, long enough\"#u8[])\n@jwt.Decode(token).Get(\"sub\").Str()\n```\n\n```output\nana\n```",
               "symbols": [
                 "Decode"
               ]

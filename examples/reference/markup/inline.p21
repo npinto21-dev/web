@@ -81,6 +81,7 @@ func Plain(text: string) : string {
         }
         if (str.StartsWith(line, "|--")) { continue }
         if (not fenced) { line = str.Replace(str.Replace(line, "`", ""), "|", " ") }
+        if (not fenced and str.StartsWith(line, "### ")) { line = after(line, 4) + "." }
         if (not fenced and str.StartsWith(line, "- ")) { line = after(line, 2) }
         out += line + " "
     }

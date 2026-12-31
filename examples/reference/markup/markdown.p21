@@ -9,10 +9,22 @@ type writer {
     items: string[]
     rows: string[]
     link: func(string) : string
+    fold: bool
+    example: int
 }
 
-func Render(text: string, link: func(string) : string) : string {
-    w := writer{ link: link }
+const _EXAMPLE := "### Example: "
+const _NONE := 0
+const _TITLED := 1
+const _CODE := 2
+
+func Render(text: string, link: func(string) : string) : string { return render(text, link, false) }
+
+// Every example becomes a closed <details>, which the script opens in a window.
+func RenderFolded(text: string, link: func(string) : string) : string { return render(text, link, true) }
+
+func render(text: string, link: func(string) : string, fold: bool) : string {
+    w := writer{ link: link, fold: fold }
     language := ""
     code : string[] = []
     fenced := false
@@ -24,6 +36,9 @@ func Render(text: string, link: func(string) : string) : string {
             } else {
                 w.flush()
                 language = str.Trim(after(line, 3))
+                follows := language == "output" or language == "error"
+                if (w.example == _CODE and not follows) { w.close_example() }
+                if (w.fold and w.example == _NONE and language == "p21") { w.open_example("Example", _CODE) }
             }
             fenced = not fenced
         } else if (fenced) {
@@ -33,7 +48,19 @@ func Render(text: string, link: func(string) : string) : string {
         }
     }
     w.flush()
+    w.close_example()
     return str.Join(w.out, "\n")
+}
+
+func (w: *writer) open_example(title: string, kind: int) {
+    w.close_example()
+    w.out.push($"<details class=\"example\"><summary>%1</summary><div>", Inline(title, w.link))
+    w.example = kind
+}
+
+func (w: *writer) close_example() {
+    if (w.example != _NONE) { w.out.push("</div></details>") }
+    w.example = _NONE
 }
 
 func Block(language: string, code: string) : string {
@@ -50,8 +77,15 @@ func Block(language: string, code: string) : string {
 func (w: *writer) line(line: string) {
     if (str.Trim(line) == "") {
         w.flush()
+        return
+    }
+    if (w.example == _CODE) { w.close_example() }
+    if (w.fold and str.StartsWith(line, _EXAMPLE)) {
+        w.flush()
+        w.open_example(after(line, len("### ")), _TITLED)
     } else if (str.StartsWith(line, "### ") or str.StartsWith(line, "#### ")) {
         w.flush()
+        w.close_example()
         title := str.Trim(str.Replace(line, "#", ""))
         w.out.push($"<h3 id=\"%1\">%2</h3>", Anchor(title), Inline(title, w.link))
     } else if (str.StartsWith(line, "|")) {

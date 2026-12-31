@@ -74,7 +74,11 @@ func chapter_page(part: content.Part, chapter: content.Chapter, order: json.Valu
         o.Set("symbol", json.Bool(len(signatures) > 0))
         o.Set("signature", json.Str(""))
         if (len(signatures) > 0) { o.Set("signature", json.Str(markup.Highlight(str.Join(signatures, "\n")))) }
-        o.Set("body", json.Str(markup.Render(s.Body, links(part.Id))))
+        if (len(signatures) > 0) {
+            o.Set("body", json.Str(markup.RenderFolded(s.Body, links(part.Id))))
+        } else {
+            o.Set("body", json.Str(markup.Render(s.Body, links(part.Id))))
+        }
         sections.Push(o)
         if (s.Title != "") { titles.Push(o) }
     }

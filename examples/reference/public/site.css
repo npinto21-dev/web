@@ -109,7 +109,8 @@ button { cursor: pointer; }
 .text p { margin: 16px 0; max-width: 70ch; }
 .text .crumb { margin: 0 0 10px; }
 .text .lead { font-size: 20px; line-height: 1.5; color: var(--soft); margin-block: 14px 22px; }
-.use span { color: var(--soft); margin-left: 8px; }
+.use span { color: var(--soft); }
+.use code + span { margin-left: 8px; }
 .text section[id] { margin-top: 52px; }
 .text section.symbol { border-top: 1px solid var(--line); padding-top: 36px; margin-top: 40px; }
 .symbol h2 { font-family: var(--mono); font-size: 23px; letter-spacing: -.02em; overflow-wrap: anywhere; }
@@ -151,6 +152,7 @@ pre { margin: 0; padding: 16px 18px; overflow-x: auto; font-size: 14.5px; line-h
 .signature .k { color: light-dark(#8a3b00, #ffc928); }
 .signature .t { color: light-dark(#0b5c70, #8fd8e8); }
 .signature .f { color: inherit; font-weight: 700; }
+.signature :is(.n, .s, .i) { color: light-dark(#7a2e00, #ffab66); font-weight: 700; }
 
 .table { overflow-x: auto; margin: 20px 0; }
 table { border-collapse: collapse; width: 100%; font-size: 15.5px; }
@@ -219,9 +221,26 @@ dialog button { border: 0; background: none; padding: 0 12px; color: var(--soft)
   html { scroll-behavior: smooth; }
 }
 @media print {
+  .example::details-content { content-visibility: visible; height: auto; }
   .top, .side, .contents, .contents-small, .turn, .copy, .here, .foot { display: none; }
   .book { display: block; }
   .code, .result { background: none; color: #000; border: 1px solid #999; }
   .code span { color: #000; }
   pre { white-space: pre-wrap; }
 }
+
+.example { margin: 12px 0; }
+.example summary { display: inline-flex; align-items: baseline; gap: 10px; min-height: 40px; padding: 7px 16px 7px 12px; border-radius: 12px; background: var(--raised); color: var(--link); font-weight: 600; cursor: pointer; list-style: none; }
+.example summary::-webkit-details-marker { display: none; }
+.example summary::before { content: "{ }"; font: 700 14px/1 var(--mono); color: var(--orange); white-space: nowrap; }
+.example summary:hover { background: var(--yellow); color: var(--brown); }
+.example summary:hover::before { color: inherit; }
+dialog.window { width: min(820px, calc(100vw - 24px)); max-height: min(860px, calc(100dvh - 32px)); padding: 0; border: 0; border-radius: 20px; background: var(--bg); color: var(--ink); box-shadow: 0 24px 80px rgb(0 0 0 / .35); overflow-y: auto; }
+dialog.window::backdrop { background: rgb(42 31 20 / .55); }
+.window header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; background: var(--yellow); color: var(--brown); }
+.window header p { margin: 0 0 4px; font: 600 14px/1.3 var(--mono); overflow-wrap: anywhere; }
+.window header h2 { font-size: 24px; }
+.window header > div { min-width: 0; }
+.window header button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--brown); color: #fff; font-weight: 600; }
+.window .text { padding: 8px 24px 24px; max-width: none; }
+@media (max-width: 600px) { .window header { padding: 12px 16px; } .window .text { padding: 4px 16px 16px; } }

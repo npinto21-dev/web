@@ -55,6 +55,8 @@ same "page already in the browser" 304 "$(status -H "If-None-Match: $tag" "$base
 
 holds "code is highlighted" /language/errors '<span class="k">func</span>'
 holds "results under the examples" /language/errors 'failed: division by zero'
+holds "examples open in a window" /stdlib/net '<summary>Example: Knowing what happened in a connection</summary>'
+holds "values of the constants" /stdlib/net '<span class="t">HUP</span> := <span class="n">4</span>'
 holds "links between chapters" /stdlib/io 'href="/language/errors"'
 holds "signatures" /stdlib/io '<span class="f">ReadFile</span>'
 holds "search finds a function first" '/search.json?q=readfile' '[{"name":"ReadFile"'
