@@ -61,6 +61,6 @@ kill -INT "$pid"
 wait "$pid"
 same "stops cleanly" 0 $?
 pid=
-same "no memory leaks" 0 "$(grep -ciE 'leak|fuga' "$tmp/err")"
+same "no memory left in use" "p21: live strings at exit: 0, live arrays: 0, live objects: 0" "$(grep '^p21: live' "$tmp/err")"
 [ "$failed" = 0 ] && echo "all ok"
 exit "$failed"
